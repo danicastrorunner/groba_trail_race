@@ -1,0 +1,6 @@
+Versión 0.1
+
+Instalado Flutter.
+Entorno funcionando.
+Primera aplicación ejecutándose.
+Pantalla "Hola Mundo"

@@ -1,0 +1,4 @@
+enum EstadoInscripcion {
+  interesado,
+  inscrito,
+}

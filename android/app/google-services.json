@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "625450735861",
+    "project_id": "calendario-groba-trail-team",
+    "storage_bucket": "calendario-groba-trail-team.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:625450735861:android:c97047308cb939d57a0dbc",
+        "android_client_info": {
+          "package_name": "com.example.groba_trail_team"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5rGypxf-BhUWo2TP9I7v5jPGBDg8eBL4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
