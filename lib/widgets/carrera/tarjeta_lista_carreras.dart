@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../config/colores.dart';
 import '../../models/carrera.dart';
-import '../../screens/pantalla_carreras.dart'; 
-import 'fila_carrera.dart'; 
+import '../../screens/pantalla_inscritos.dart';
+import 'fila_carrera.dart';
 import '../../utils/extensions.dart';
 
 class TarjetaListaCarreras extends StatelessWidget {
@@ -32,34 +32,48 @@ class TarjetaListaCarreras extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              titulo, 
+              titulo,
               style: TextStyle(
-                fontSize: 22, 
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 15),
-
             if (carreras.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Text(
                   context.l10n.sinCompanerosInscritos,
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
+                  style: TextStyle(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.7),
+                  ),
                 ),
               ),
-
             ...carreras.map((carrera) {
               final inscritos = mapaInscritos[carrera.id] ?? 0;
-              
+              final interesados = mapaInteresados[carrera.id] ?? 0;
+
+              final String textoEstado;
+              final Color colorEstado;
+
+              if (inscritos > 0) {
+                textoEstado = "$inscritos ${context.l10n.inscritosLabel}";
+                colorEstado = Colors.green;
+              } else {
+                textoEstado = "$interesados ${context.l10n.interesadosLabel}";
+                colorEstado = Colors.amber;
+              }
+
               return FilaCarrera(
                 carrera: carrera,
-                textoEstado: "$inscritos ${context.l10n.inscritosLabel}",
-                colorEstado: Colors.green,
+                textoEstado: textoEstado,
+                colorEstado: colorEstado,
               );
             }),
-
             Align(
               alignment: Alignment.centerRight,
               child: TextButton(
@@ -67,11 +81,14 @@ class TarjetaListaCarreras extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => PantallaCarreras(),
+                      builder: (context) => const PantallaInscritos(),
                     ),
                   );
                 },
-                child: Text(context.l10n.verTodas, style: TextStyle(color: Colores.principal)),
+                child: Text(
+                  context.l10n.verTodas,
+                  style: TextStyle(color: Colores.principal),
+                ),
               ),
             ),
           ],

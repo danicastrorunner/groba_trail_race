@@ -11,19 +11,19 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import '../utils/extensions.dart';
 import '../l10n/app_localizations.dart';
-import '../main.dart'; 
+import '../main.dart';
 // -----------------------------------
 
 import '../config/colores.dart';
-import '../models/usuario.dart';
 import '../models/inscripcion.dart';
 import '../models/carrera.dart';
+import '../services/deportista_service.dart';
 import '../services/inscripcion_service.dart';
 import '../services/notificacion_service.dart';
 import '../widgets/comunes/esqueleto_app.dart';
 import 'pantalla_editar_perfil.dart';
 import 'pantalla_bienvenida.dart';
-import 'pantalla_mis_pedidos.dart'; // <-- NUEVO IMPORT
+import 'pantalla_mis_pedidos.dart';
 
 class PantallaAjustes extends StatefulWidget {
   const PantallaAjustes({super.key});
@@ -36,6 +36,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
   bool _notificacionesActivadas = false;
   bool _cargandoNotificaciones = false;
 
+  final DeportistaService _deportistaService = DeportistaService();
   final NotificacionService _notificacionService = NotificacionService();
 
   @override
@@ -47,11 +48,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
   Future<void> _cargarPreferenciaNotificaciones() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
+      // Usamos el documento de Firestore directamente para evitar dependencias del modelo
       final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-      if (doc.exists) {
-        final data = doc.data();
+      if (doc.exists && mounted) {
         setState(() {
-          _notificacionesActivadas = data?['notificacionesActivas'] ?? false;
+          _notificacionesActivadas = doc.data()?['notificacionesActivas'] ?? false;
         });
       }
     }
@@ -66,23 +67,29 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
 
       if (activar) {
         await _notificacionService.inicializar();
-        await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).update({
+        await FirebaseFirestore.instance
+            .collection('usuarios')
+            .doc(user.uid)
+            .update({
           'notificacionesActivas': true,
         });
       } else {
-        await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).update({
+        await FirebaseFirestore.instance
+            .collection('usuarios')
+            .doc(user.uid)
+            .update({
           'fcmToken': FieldValue.delete(),
           'notificacionesActivas': false,
         });
       }
 
       setState(() => _notificacionesActivadas = activar);
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(activar 
-                ? AppLocalizations.of(context)!.notificacionesActivadas 
+            content: Text(activar
+                ? AppLocalizations.of(context)!.notificacionesActivadas
                 : AppLocalizations.of(context)!.notificacionesDesactivadas),
             backgroundColor: Colors.green,
           ),
@@ -91,7 +98,9 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("${AppLocalizations.of(context)!.error}: $e"), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text("${AppLocalizations.of(context)!.error}: $e"),
+              backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -121,21 +130,27 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     );
 
     try {
-      final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-      if (doc.exists && context.mounted) {
+      final deportista = await _deportistaService.obtenerPorId(user.uid);
+      if (deportista != null && context.mounted) {
         Navigator.pop(context);
-        final usuario = Usuario.fromFirestore(doc);
-        
+
         await Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => PantallaEditarPerfil(usuario: usuario)),
+          MaterialPageRoute(
+            builder: (context) => PantallaEditarPerfil(deportista: deportista),
+          ),
         );
+      } else if (context.mounted) {
+        Navigator.pop(context);
       }
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("${AppLocalizations.of(context)!.errorCargarPerfil}$e"), backgroundColor: Colors.red),
+          SnackBar(
+              content:
+                  Text("${AppLocalizations.of(context)!.errorCargarPerfil}$e"),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -148,13 +163,18 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         await FirebaseAuth.instance.sendPasswordResetEmail(email: user.email!);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.correoRestablecimiento), backgroundColor: Colors.green),
+            SnackBar(
+                content:
+                    Text(AppLocalizations.of(context)!.correoRestablecimiento),
+                backgroundColor: Colors.green),
           );
         }
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text("${AppLocalizations.of(context)!.error}: $e"), backgroundColor: Colors.red),
+            SnackBar(
+                content: Text("${AppLocalizations.of(context)!.error}: $e"),
+                backgroundColor: Colors.red),
           );
         }
       }
@@ -202,13 +222,16 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
 
     try {
       final inscripcionService = InscripcionService();
-      final inscripciones = await inscripcionService.obtenerPorUsuario(user.uid);
+      final List<Inscripcion> inscripciones =
+          await inscripcionService.obtenerPorDeportista(user.uid);
 
       if (inscripciones.isEmpty) {
         if (context.mounted) {
           Navigator.pop(context);
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.noCarrerasExportar)),
+            SnackBar(
+                content:
+                    Text(AppLocalizations.of(context)!.noCarrerasExportar)),
           );
         }
         return;
@@ -218,13 +241,16 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
       rows.add(["Nombre Carrera", "Fecha", "Localidad", "Estado"]);
 
       for (final ins in inscripciones) {
-        final doc = await FirebaseFirestore.instance.collection('carreras').doc(ins.carreraId).get();
+        final doc = await FirebaseFirestore.instance
+            .collection('carreras')
+            .doc(ins.carreraId)
+            .get();
         if (doc.exists) {
           final carrera = Carrera.fromFirestore(doc);
           final fechaUtc = carrera.fecha.toUtc();
           final fechaStr = "${fechaUtc.day}/${fechaUtc.month}/${fechaUtc.year}";
           final estadoStr = ins.estado.name;
-          
+
           rows.add([carrera.nombre, fechaStr, carrera.localidad, estadoStr]);
         }
       }
@@ -238,14 +264,16 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
 
       if (context.mounted) {
         Navigator.pop(context);
-        await Share.shareXFiles([XFile(path)], text: 'Mis carreras - Groba Trail Race');
+        await Share.shareXFiles([XFile(path)],
+            text: 'Mis carreras - Groba Trail Race');
       }
-
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("${AppLocalizations.of(context)!.errorExportar}$e"), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text("${AppLocalizations.of(context)!.errorExportar}$e"),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -271,7 +299,8 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
                   children: [
                     Builder(
@@ -282,15 +311,14 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                         );
                       },
                     ),
-                    Text(l10n.ajustes, style: TextStyle(
-                      color: colorTexto, 
-                      fontSize: 20, 
-                      fontWeight: FontWeight.bold
-                    )),
+                    Text(l10n.ajustes,
+                        style: TextStyle(
+                            color: colorTexto,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
-              
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(20),
@@ -326,7 +354,6 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                       ],
                     ),
                     const SizedBox(height: 20),
-
                     _crearCaja(
                       context: context,
                       titulo: l10n.preferencias,
@@ -336,23 +363,41 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                           valueListenable: AppSettings.darkModeNotifier,
                           builder: (context, isDark, _) {
                             return SwitchListTile(
-                              title: Text(l10n.modoOscuro, style: TextStyle(color: isDark ? Colors.white : Colores.fondo)),
-                              subtitle: Text(l10n.modoOscuroSubtitulo, style: TextStyle(color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.7))),
+                              title: Text(l10n.modoOscuro,
+                                  style: TextStyle(
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colores.fondo)),
+                              subtitle: Text(l10n.modoOscuroSubtitulo,
+                                  style: TextStyle(
+                                      color: isDark
+                                          ? Colors.white70
+                                          : Colores.fondo.withOpacity(0.7))),
                               value: isDark,
                               onChanged: (valor) {
                                 AppSettings.setDarkMode(valor);
                               },
-                              activeColor: isDark ? Colors.white : Colores.fondo,
+                              activeColor:
+                                  isDark ? Colors.white : Colores.fondo,
                               activeTrackColor: isDark ? Colors.white24 : null,
                             );
                           },
                         ),
                         const Divider(),
                         SwitchListTile(
-                          title: Text(l10n.notificaciones, style: TextStyle(color: isDark ? Colors.white : Colores.fondo)),
-                          subtitle: Text(l10n.notificacionesSubtitulo, style: TextStyle(color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.7))),
+                          title: Text(l10n.notificaciones,
+                              style: TextStyle(
+                                  color:
+                                      isDark ? Colors.white : Colores.fondo)),
+                          subtitle: Text(l10n.notificacionesSubtitulo,
+                              style: TextStyle(
+                                  color: isDark
+                                      ? Colors.white70
+                                      : Colores.fondo.withOpacity(0.7))),
                           value: _notificacionesActivadas,
-                          onChanged: _cargandoNotificaciones ? null : _toggleNotificaciones,
+                          onChanged: _cargandoNotificaciones
+                              ? null
+                              : _toggleNotificaciones,
                           activeColor: isDark ? Colors.white : Colores.fondo,
                           activeTrackColor: isDark ? Colors.white24 : null,
                         ),
@@ -366,7 +411,8 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                             showModalBottomSheet(
                               context: context,
                               shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                                borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(20)),
                               ),
                               builder: (context) {
                                 return SafeArea(
@@ -375,7 +421,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                     children: [
                                       ListTile(
                                         title: const Text('Español'),
-                                        trailing: l10n.idiomaSubtitulo == 'Español' ? const Icon(Icons.check, color: Colors.blue) : null,
+                                        trailing:
+                                            l10n.idiomaSubtitulo == 'Español'
+                                                ? const Icon(Icons.check,
+                                                    color: Colors.blue)
+                                                : null,
                                         onTap: () {
                                           AppSettings.setLocale('es');
                                           Navigator.pop(context);
@@ -383,7 +433,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                       ),
                                       ListTile(
                                         title: const Text('Galego'),
-                                        trailing: l10n.idiomaSubtitulo == 'Galego' ? const Icon(Icons.check, color: Colors.blue) : null,
+                                        trailing:
+                                            l10n.idiomaSubtitulo == 'Galego'
+                                                ? const Icon(Icons.check,
+                                                    color: Colors.blue)
+                                                : null,
                                         onTap: () {
                                           AppSettings.setLocale('gl');
                                           Navigator.pop(context);
@@ -391,7 +445,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                       ),
                                       ListTile(
                                         title: const Text('Português'),
-                                        trailing: l10n.idiomaSubtitulo == 'Português' ? const Icon(Icons.check, color: Colors.blue) : null,
+                                        trailing:
+                                            l10n.idiomaSubtitulo == 'Português'
+                                                ? const Icon(Icons.check,
+                                                    color: Colors.blue)
+                                                : null,
                                         onTap: () {
                                           AppSettings.setLocale('pt');
                                           Navigator.pop(context);
@@ -399,7 +457,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                       ),
                                       ListTile(
                                         title: const Text('English'),
-                                        trailing: l10n.idiomaSubtitulo == 'English' ? const Icon(Icons.check, color: Colors.blue) : null,
+                                        trailing:
+                                            l10n.idiomaSubtitulo == 'English'
+                                                ? const Icon(Icons.check,
+                                                    color: Colors.blue)
+                                                : null,
                                         onTap: () {
                                           AppSettings.setLocale('en');
                                           Navigator.pop(context);
@@ -415,7 +477,6 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                       ],
                     ),
                     const SizedBox(height: 20),
-
                     _crearCaja(
                       context: context,
                       titulo: l10n.datosSoporte,
@@ -429,7 +490,9 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                           onTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (context) => const PantallaMisPedidos()),
+                              MaterialPageRoute(
+                                  builder: (context) =>
+                                    PantallaMisPedidos()),
                             );
                           },
                         ),
@@ -452,29 +515,41 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                       ],
                     ),
                     const SizedBox(height: 20),
-
                     _crearCaja(
                       context: context,
                       titulo: l10n.sobreApp,
                       icono: Icons.info,
                       hijos: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 15, vertical: 5),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 l10n.nombreApp,
-                                style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold, fontSize: 16),
+                                style: TextStyle(
+                                    color: colorTexto,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16),
                               ),
                               Text(
                                 l10n.versionApp,
-                                style: TextStyle(color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.7), fontSize: 12),
+                                style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white70
+                                        : Colores.fondo.withOpacity(0.7),
+                                    fontSize: 12),
                               ),
                               const SizedBox(height: 10),
                               Text(
                                 l10n.appDescripcion,
-                                style: TextStyle(color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.9), fontSize: 13, height: 1.4),
+                                style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white70
+                                        : Colores.fondo.withOpacity(0.9),
+                                    fontSize: 13,
+                                    height: 1.4),
                                 textAlign: TextAlign.justify,
                               ),
                               const SizedBox(height: 15),
@@ -483,13 +558,21 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: colorTexto,
-                                    side: BorderSide(color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.5)),
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    side: BorderSide(
+                                        color: isDark
+                                            ? Colors.white70
+                                            : Colores.fondo.withOpacity(0.5)),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10)),
                                   ),
                                   onPressed: _enviarFeedback,
-                                  icon: Icon(Icons.feedback, size: 18, color: colorTexto),
-                                  label: Text(l10n.reportarError, style: TextStyle(color: colorTexto)),
+                                  icon: Icon(Icons.feedback,
+                                      size: 18, color: colorTexto),
+                                  label: Text(l10n.reportarError,
+                                      style: TextStyle(color: colorTexto)),
                                 ),
                               ),
                             ],
@@ -509,15 +592,23 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     );
   }
 
-  Widget _crearCaja({required BuildContext context, required String titulo, required IconData icono, required List<Widget> hijos}) {
+  Widget _crearCaja({
+    required BuildContext context,
+    required String titulo,
+    required IconData icono,
+    required List<Widget> hijos,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withOpacity(0.05) : Colors.white.withOpacity(0.1),
+        color: isDark
+            ? Colors.white.withOpacity(0.05)
+            : Colors.white.withOpacity(0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isDark ? Colors.white24 : Colores.fondo.withOpacity(0.3)),
+        border: Border.all(
+            color: isDark ? Colors.white24 : Colores.fondo.withOpacity(0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,7 +619,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
               children: [
                 Icon(icono, color: colorTexto, size: 24),
                 const SizedBox(width: 10),
-                Text(titulo, style: TextStyle(color: colorTexto, fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(titulo,
+                    style: TextStyle(
+                        color: colorTexto,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold)),
               ],
             ),
           ),
@@ -539,15 +634,26 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     );
   }
 
-  Widget _crearBoton({required BuildContext context, required IconData icono, required String titulo, required String subtitulo, required VoidCallback onTap}) {
+  Widget _crearBoton({
+    required BuildContext context,
+    required IconData icono,
+    required String titulo,
+    required String subtitulo,
+    required VoidCallback onTap,
+  }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
 
     return ListTile(
       leading: Icon(icono, color: colorTexto),
-      title: Text(titulo, style: TextStyle(color: colorTexto, fontWeight: FontWeight.w500)),
-      subtitle: Text(subtitulo, style: TextStyle(color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.7), fontSize: 12)),
-      trailing: Icon(Icons.chevron_right, color: isDark ? Colors.white54 : Colores.fondo.withOpacity(0.5)),
+      title: Text(titulo,
+          style: TextStyle(color: colorTexto, fontWeight: FontWeight.w500)),
+      subtitle: Text(subtitulo,
+          style: TextStyle(
+              color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.7),
+              fontSize: 12)),
+      trailing: Icon(Icons.chevron_right,
+          color: isDark ? Colors.white54 : Colores.fondo.withOpacity(0.5)),
       onTap: onTap,
     );
   }

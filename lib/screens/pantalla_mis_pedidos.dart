@@ -7,14 +7,20 @@ import '../services/tienda_service.dart';
 import '../utils/extensions.dart';
 
 class PantallaMisPedidos extends StatelessWidget {
-  const PantallaMisPedidos({super.key});
+  final TiendaService _tiendaService = TiendaService();
+
+  PantallaMisPedidos({super.key});
+
+  String _codigoCorto(String id) {
+    final limpio = id.trim();
+    return limpio.length <= 6 ? limpio : limpio.substring(0, 6);
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
     final user = FirebaseAuth.instance.currentUser;
-    final TiendaService _tiendaService = TiendaService();
 
     return Scaffold(
       body: Container(
@@ -29,7 +35,8 @@ class PantallaMisPedidos extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
                   children: [
                     IconButton(
@@ -38,18 +45,22 @@ class PantallaMisPedidos extends StatelessWidget {
                     ),
                     Text(
                       context.l10n.misPedidos,
-                      style: TextStyle(color: colorTexto, fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          color: colorTexto,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
               ),
-
               Expanded(
                 child: StreamBuilder<List<Pedido>>(
-                  stream: _tiendaService.obtenerPedidosUsuario(user?.uid ?? ''),
+                  stream:
+                      _tiendaService.obtenerPedidosDeportista(user?.uid ?? ''),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return Center(child: CircularProgressIndicator(color: colorTexto));
+                      return Center(
+                          child: CircularProgressIndicator(color: colorTexto));
                     }
                     if (!snapshot.hasData || snapshot.data!.isEmpty) {
                       return Center(
@@ -71,32 +82,68 @@ class PantallaMisPedidos extends StatelessWidget {
                           color: Theme.of(context).colorScheme.surface,
                           margin: const EdgeInsets.only(bottom: 10),
                           child: ExpansionTile(
-                            title: Text(context.l10n.pedidoNumero(pedido.id.substring(0, 6)), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+                            title: Text(
+                              context.l10n.pedidoNumero(_codigoCorto(pedido.id)),
+                              style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface),
+                            ),
                             subtitle: Text(
                               "${pedido.fecha.day}/${pedido.fecha.month}/${pedido.fecha.year} · ${pedido.total.toStringAsFixed(2)} € · ${pedido.estado}",
-                              style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
+                              style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withOpacity(0.7)),
                             ),
                             children: [
-                              ...pedido.items.map((item) => ListTile(
-                                dense: true,
-                                title: Text(item.nombre, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
-                                subtitle: Text(
-                                  context.l10n.tallaLabel(
-                                    item.talla ?? 'Única',
-                                    item.cantidad,
-                                    item.precio.toStringAsFixed(2),
+                              ...pedido.items.map(
+                                (item) => ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    item.nombre,
+                                    style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface),
                                   ),
-                                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7), fontSize: 12),
+                                  subtitle: Text(
+                                    context.l10n.tallaLabel(
+                                      item.talla ?? 'Única',
+                                      item.cantidad,
+                                      item.precio.toStringAsFixed(2),
+                                    ),
+                                    style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withOpacity(0.7),
+                                        fontSize: 12),
+                                  ),
                                 ),
-                              )),
+                              ),
                               const Divider(),
                               Padding(
                                 padding: const EdgeInsets.all(10),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(context.l10n.total, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
-                                    Text("${pedido.total.toStringAsFixed(2)} €", style: TextStyle(color: Colores.principal, fontWeight: FontWeight.bold)),
+                                    Text(
+                                      context.l10n.total,
+                                      style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    Text(
+                                      "${pedido.total.toStringAsFixed(2)} €",
+                                      style: TextStyle(
+                                          color: Colores.principal,
+                                          fontWeight: FontWeight.bold),
+                                    ),
                                   ],
                                 ),
                               ),

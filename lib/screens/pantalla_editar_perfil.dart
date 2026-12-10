@@ -1,20 +1,38 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
-import '../models/usuario.dart';
+import '../models/deportista.dart';
+import '../services/deportista_service.dart';
 import '../enums/categoria_trail.dart';
 import '../config/colores.dart';
 import '../services/storage_service.dart';
 import '../utils/extensions.dart';
 import '../utils/traducciones_enums.dart';
 
-class PantallaEditarPerfil extends StatefulWidget {
-  final Usuario usuario;
+CategoriaTrail? _resolverCategoriaTrail(dynamic valor) {
+  if (valor == null) return null;
+  if (valor is CategoriaTrail) return valor;
 
-  const PantallaEditarPerfil({super.key, required this.usuario});
+  var texto = valor.toString().trim();
+  if (texto.isEmpty) return null;
+  if (texto.contains('.')) {
+    texto = texto.split('.').last;
+  }
+
+  for (final categoria in CategoriaTrail.values) {
+    if (categoria.name == texto) {
+      return categoria;
+    }
+  }
+  return null;
+}
+
+class PantallaEditarPerfil extends StatefulWidget {
+  final Deportista deportista;
+
+  const PantallaEditarPerfil({super.key, required this.deportista});
 
   @override
   State<PantallaEditarPerfil> createState() => _PantallaEditarPerfilState();
@@ -24,20 +42,28 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
   final _formKey = GlobalKey<FormState>();
   final ImagePicker _picker = ImagePicker();
   final StorageService _storageService = StorageService();
-  
+  final DeportistaService _deportistaService = DeportistaService();
+
   late TextEditingController _nombreController;
   late TextEditingController _apellidosController;
   late TextEditingController _localidadController;
-  
+
   late TextEditingController _stravaController;
   late TextEditingController _instagramController;
   late TextEditingController _utmbController;
-  
+
   DateTime? _fechaNacimiento;
   CategoriaTrail? _categoriaSeleccionada;
-  
+
   List<String> _deportesSeleccionados = [];
-  final List<String> _todosLosDeportes = ['Trail Running', 'Triatlón', 'Natación', 'Ciclismo', 'BTT', 'Atletismo'];
+  final List<String> _todosLosDeportes = [
+    'Trail Running',
+    'Triatlón',
+    'Natación',
+    'Ciclismo',
+    'BTT',
+    'Atletismo',
+  ];
   bool _comparteCoche = false;
   bool _comparteAlojamiento = false;
 
@@ -48,21 +74,28 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
   @override
   void initState() {
     super.initState();
-    _nombreController = TextEditingController(text: widget.usuario.nombre);
-    _apellidosController = TextEditingController(text: widget.usuario.apellidos);
-    _localidadController = TextEditingController(text: widget.usuario.localidad);
-    
-    _stravaController = TextEditingController(text: widget.usuario.stravaUrl ?? '');
-    _instagramController = TextEditingController(text: widget.usuario.instagramUrl ?? '');
-    _utmbController = TextEditingController(text: widget.usuario.utmbUrl ?? '');
-    
-    _categoriaSeleccionada = widget.usuario.categoriaFavorita;
-    _fechaNacimiento = widget.usuario.fechaNacimiento;
-    _urlFotoActual = widget.usuario.foto;
-    
-    _deportesSeleccionados = List.from(widget.usuario.deportes);
-    _comparteCoche = widget.usuario.comparteCoche;
-    _comparteAlojamiento = widget.usuario.comparteAlojamiento;
+    _nombreController = TextEditingController(text: widget.deportista.nombre);
+    _apellidosController =
+        TextEditingController(text: widget.deportista.apellidos);
+    _localidadController =
+        TextEditingController(text: widget.deportista.localidad);
+
+    _stravaController =
+        TextEditingController(text: widget.deportista.stravaUrl ?? '');
+    _instagramController =
+        TextEditingController(text: widget.deportista.instagramUrl ?? '');
+    _utmbController =
+        TextEditingController(text: widget.deportista.utmbUrl ?? '');
+
+    _categoriaSeleccionada =
+        _resolverCategoriaTrail(widget.deportista.categoriaFavorita);
+    _fechaNacimiento = widget.deportista.fechaNacimiento;
+    _urlFotoActual = widget.deportista.foto;
+
+    _deportesSeleccionados =
+        widget.deportista.deportes.map((d) => d.toString()).toList();
+    _comparteCoche = widget.deportista.comparteCoche;
+    _comparteAlojamiento = widget.deportista.comparteAlojamiento;
   }
 
   @override
@@ -123,15 +156,17 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
 
       if (_imagenSeleccionada != null) {
         final urlSubida = await _storageService.subirFotoPerfil(
-          widget.usuario.id, 
-          _imagenSeleccionada!
+          widget.deportista.id,
+          _imagenSeleccionada!,
         );
         if (urlSubida != null) {
-          nuevaUrlFoto = urlSubida;
+          nuevaUrlFoto = urlSubida.toString();
         } else {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(context.l10n.errorSubirImagen), backgroundColor: Colors.red),
+              SnackBar(
+                  content: Text(context.l10n.errorSubirImagen),
+                  backgroundColor: Colors.red),
             );
             setState(() => _isLoading = false);
           }
@@ -139,36 +174,37 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
         }
       }
 
-      await FirebaseFirestore.instance
-          .collection('usuarios')
-          .doc(widget.usuario.id)
-          .update({
-        'nombre': _nombreController.text.trim(),
-        'apellidos': _apellidosController.text.trim(),
-        'localidad': _localidadController.text.trim(),
-        'fechaNacimiento': Timestamp.fromDate(_fechaNacimiento!),
-        'categoriaFavorita': _categoriaSeleccionada!.name,
-        'foto': nuevaUrlFoto,
-        'deportes': _deportesSeleccionados,
-        'stravaUrl': _stravaController.text.trim().isEmpty ? null : _stravaController.text.trim(),
-        'instagramUrl': _instagramController.text.trim().isEmpty ? null : _instagramController.text.trim(),
-        'utmbUrl': _utmbController.text.trim().isEmpty ? null : _utmbController.text.trim(),
-        'comparteCoche': _comparteCoche,
-        'comparteAlojamiento': _comparteAlojamiento,
-      });
+      await _deportistaService.actualizarPerfil(
+        deportistaId: widget.deportista.id,
+        nombre: _nombreController.text,
+        apellidos: _apellidosController.text,
+        localidad: _localidadController.text,
+        fechaNacimiento: _fechaNacimiento!,
+        categoriaFavorita: _categoriaSeleccionada!.name,
+        foto: nuevaUrlFoto,
+        deportes: List<String>.from(_deportesSeleccionados),
+        stravaUrl: _stravaController.text,
+        instagramUrl: _instagramController.text,
+        utmbUrl: _utmbController.text,
+        comparteCoche: _comparteCoche,
+        comparteAlojamiento: _comparteAlojamiento,
+      );
 
       if (!mounted) return;
-      
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.perfilActualizado), backgroundColor: Colors.green),
+        SnackBar(
+            content: Text(context.l10n.perfilActualizado),
+            backgroundColor: Colors.green),
       );
-      
+
       Navigator.pop(context, true);
-      
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("${context.l10n.errorGuardar}$e"), backgroundColor: Colors.red),
+        SnackBar(
+            content: Text("${context.l10n.errorGuardar}$e"),
+            backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) {
@@ -192,7 +228,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
       border: UnderlineInputBorder(
         borderSide: BorderSide(color: colorTexto),
       ),
-      errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+      errorStyle: const TextStyle(
+          color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
     );
   }
 
@@ -221,7 +258,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
                   children: [
                     IconButton(
@@ -230,12 +268,14 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                     ),
                     Text(
                       context.l10n.editarPerfil,
-                      style: TextStyle(color: colorTexto, fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          color: colorTexto,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
               ),
-
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
@@ -254,8 +294,9 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                                   radius: 60,
                                   backgroundColor: colorTexto,
                                   backgroundImage: imagenMostrar,
-                                  child: imagenMostrar == null 
-                                      ? Icon(Icons.person, color: Colores.principal, size: 80) 
+                                  child: imagenMostrar == null
+                                      ? Icon(Icons.person,
+                                          color: Colores.principal, size: 80)
                                       : null,
                                 ),
                                 Container(
@@ -263,51 +304,71 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                                   decoration: BoxDecoration(
                                     color: Colores.principal,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: colorTexto, width: 2),
+                                    border:
+                                        Border.all(color: colorTexto, width: 2),
                                   ),
-                                  child: Icon(Icons.camera_alt, color: colorTexto, size: 20),
+                                  child: Icon(Icons.camera_alt,
+                                      color: colorTexto, size: 20),
                                 ),
                               ],
                             ),
                           ),
                         ),
                         const SizedBox(height: 30),
-
-                        Text(context.l10n.nombreDeportista, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.nombreDeportista,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         TextFormField(
                           controller: _nombreController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context).copyWith(labelText: null),
-                          validator: (value) => value == null || value.trim().isEmpty ? context.l10n.campoObligatorio : null,
+                          decoration:
+                              _estiloCampo(context).copyWith(labelText: null),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                                  ? context.l10n.campoObligatorio
+                                  : null,
                         ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.apellidosDeportista, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.apellidosDeportista,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         TextFormField(
                           controller: _apellidosController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context).copyWith(labelText: null),
-                          validator: (value) => value == null || value.trim().isEmpty ? context.l10n.campoObligatorio : null,
+                          decoration:
+                              _estiloCampo(context).copyWith(labelText: null),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                                  ? context.l10n.campoObligatorio
+                                  : null,
                         ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.localidadDeportista, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.localidadDeportista,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         TextFormField(
                           controller: _localidadController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context).copyWith(labelText: null),
-                          validator: (value) => value == null || value.trim().isEmpty ? context.l10n.campoObligatorio : null,
+                          decoration:
+                              _estiloCampo(context).copyWith(labelText: null),
+                          validator: (value) =>
+                              value == null || value.trim().isEmpty
+                                  ? context.l10n.campoObligatorio
+                                  : null,
                         ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.fechaNacimientoDeportista, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.fechaNacimientoDeportista,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         InkWell(
                           onTap: _seleccionarFechaNacimiento,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 10),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 15, horizontal: 10),
                             decoration: BoxDecoration(
-                              border: Border.all(color: colorTexto.withOpacity(0.5)),
+                              border:
+                                  Border.all(color: colorTexto.withOpacity(0.5)),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Row(
@@ -316,17 +377,23 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                                 Text(
                                   _fechaNacimiento == null
                                       ? context.l10n.seleccionarFechaDeportista
-                                      : DateFormat('dd/MM/yyyy').format(_fechaNacimiento!),
-                                  style: TextStyle(color: _fechaNacimiento == null ? colorTexto.withOpacity(0.7) : colorTexto),
+                                      : DateFormat('dd/MM/yyyy')
+                                          .format(_fechaNacimiento!),
+                                  style: TextStyle(
+                                      color: _fechaNacimiento == null
+                                          ? colorTexto.withOpacity(0.7)
+                                          : colorTexto),
                                 ),
-                                Icon(Icons.calendar_today, size: 20, color: colorTexto),
+                                Icon(Icons.calendar_today,
+                                    size: 20, color: colorTexto),
                               ],
                             ),
                           ),
                         ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.categoriaFavorita, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.categoriaFavorita,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -340,14 +407,20 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                               border: InputBorder.none,
                               contentPadding: EdgeInsets.symmetric(vertical: 15),
                             ),
-                            icon: Icon(Icons.arrow_drop_down, color: Colores.principal),
-                            dropdownColor: Theme.of(context).colorScheme.surface,
+                            icon: Icon(Icons.arrow_drop_down,
+                                color: Colores.principal),
+                            dropdownColor:
+                                Theme.of(context).colorScheme.surface,
                             items: CategoriaTrail.values.map((categoria) {
-                              return DropdownMenuItem<CategoriaTrail>(
+                              return DropdownMenuItem(
                                 value: categoria,
                                 child: Text(
                                   categoria.nombreTraducido(context),
-                                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 14),
+                                  style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                      fontSize: 14),
                                 ),
                               );
                             }).toList(),
@@ -357,14 +430,16 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                           ),
                         ),
                         const SizedBox(height: 30),
-
-                        Text(context.l10n.deportesQuePracticas, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.deportesQuePracticas,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 10),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: _todosLosDeportes.map((deporte) {
-                            final seleccionado = _deportesSeleccionados.contains(deporte);
+                            final seleccionado =
+                                _deportesSeleccionados.contains(deporte);
                             return OutlinedButton(
                               onPressed: () {
                                 setState(() {
@@ -376,77 +451,102 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                                 });
                               },
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: seleccionado ? Colores.principal : Colors.transparent,
-                                foregroundColor: seleccionado ? Colors.white : colorTexto,
-                                side: BorderSide(color: seleccionado ? Colores.principal : colorTexto),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                backgroundColor: seleccionado
+                                    ? Colores.principal
+                                    : Colors.transparent,
+                                foregroundColor:
+                                    seleccionado ? Colors.white : colorTexto,
+                                side: BorderSide(
+                                    color: seleccionado
+                                        ? Colores.principal
+                                        : colorTexto),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20)),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
                               ),
-                              child: Text(deporte, style: const TextStyle(fontSize: 12)),
+                              child: Text(deporte,
+                                  style: const TextStyle(fontSize: 12)),
                             );
                           }).toList(),
                         ),
                         const SizedBox(height: 30),
-
-                        Text(context.l10n.stravaUrlLabel, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.stravaUrlLabel,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         TextFormField(
                           controller: _stravaController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context).copyWith(labelText: context.l10n.stravaPlaceholder),
+                          decoration: _estiloCampo(context)
+                              .copyWith(labelText: context.l10n.stravaPlaceholder),
                         ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.instagramUrlLabel, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.instagramUrlLabel,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         TextFormField(
                           controller: _instagramController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context).copyWith(labelText: context.l10n.instagramPlaceholder),
+                          decoration: _estiloCampo(context).copyWith(
+                              labelText: context.l10n.instagramPlaceholder),
                         ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.utmbUrlLabel, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.utmbUrlLabel,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         TextFormField(
                           controller: _utmbController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context).copyWith(labelText: context.l10n.utmbPlaceholder),
+                          decoration: _estiloCampo(context)
+                              .copyWith(labelText: context.l10n.utmbPlaceholder),
                         ),
                         const SizedBox(height: 30),
-
-                        Text(context.l10n.logisticaCarreras, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.logisticaCarreras,
+                            style: TextStyle(
+                                color: colorTexto, fontWeight: FontWeight.bold)),
                         SwitchListTile(
-                          title: Text(context.l10n.comparteCocheLabel, style: TextStyle(color: colorTexto)),
+                          title: Text(context.l10n.comparteCocheLabel,
+                              style: TextStyle(color: colorTexto)),
                           value: _comparteCoche,
-                          onChanged: (val) => setState(() => _comparteCoche = val),
+                          onChanged: (val) =>
+                              setState(() => _comparteCoche = val),
                           activeColor: isDark ? Colors.white : Colores.principal,
                           activeTrackColor: isDark ? Colors.white24 : null,
                         ),
                         SwitchListTile(
-                          title: Text(context.l10n.comparteAlojamientoLabel, style: TextStyle(color: colorTexto)),
+                          title: Text(context.l10n.comparteAlojamientoLabel,
+                              style: TextStyle(color: colorTexto)),
                           value: _comparteAlojamiento,
-                          onChanged: (val) => setState(() => _comparteAlojamiento = val),
+                          onChanged: (val) =>
+                              setState(() => _comparteAlojamiento = val),
                           activeColor: isDark ? Colors.white : Colores.principal,
                           activeTrackColor: isDark ? Colors.white24 : null,
                         ),
-
                         const SizedBox(height: 40),
-
                         SizedBox(
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: isDark ? Colors.white : Colores.fondo,
-                              foregroundColor: isDark ? Colors.black : Colores.principal,
+                              backgroundColor:
+                                  isDark ? Colors.white : Colores.fondo,
+                              foregroundColor:
+                                  isDark ? Colors.black : Colores.principal,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
                             onPressed: _isLoading ? null : _guardarCambios,
                             child: _isLoading
-                                ? CircularProgressIndicator(color: isDark ? Colors.black : Colores.principal)
+                                ? CircularProgressIndicator(
+                                    color: isDark
+                                        ? Colors.black
+                                        : Colores.principal)
                                 : Text(
                                     context.l10n.guardarCambios,
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold),
                                   ),
                           ),
                         ),

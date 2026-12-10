@@ -19,7 +19,9 @@ import '../widgets/nueva_carrera/formulario_carrera.dart';
 import '../widgets/nueva_carrera/formulario_modalidad.dart';
 
 class PantallaNuevaCarrera extends StatefulWidget {
-  const PantallaNuevaCarrera({super.key});
+  final Carrera? carreraEditar;
+
+  const PantallaNuevaCarrera({super.key, this.carreraEditar});
 
   @override
   State<PantallaNuevaCarrera> createState() => _PantallaNuevaCarreraState();
@@ -32,51 +34,258 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
   final _provinciaController = TextEditingController();
 
   String? _paisSeleccionado;
-  
+
   final List<String> _paises = [
-    'España', 'Portugal', 'Francia', '---',
-    'Afganistán', 'Albania', 'Alemania', 'Andorra', 'Angola', 'Antigua y Barbuda',
-    'Arabia Saudita', 'Argelia', 'Argentina', 'Armenia', 'Australia', 'Austria',
-    'Azerbaiyán', 'Bahamas', 'Bangladés', 'Barbados', 'Baréin', 'Bélgica', 'Belice',
-    'Benín', 'Bielorrusia', 'Birmania (Myanmar)', 'Bolivia', 'Bosnia y Herzegovina',
-    'Botsuana', 'Brasil', 'Brunéi', 'Bulgaria', 'Burkina Faso', 'Burundi', 'Bután',
-    'Cabo Verde', 'Camboya', 'Camerún', 'Canadá', 'Catar', 'Chad', 'Chile', 'China',
-    'Chipre', 'Colombia', 'Comoras', 'Corea del Norte', 'Corea del Sur', 'Costa de Marfil',
-    'Costa Rica', 'Croacia', 'Cuba', 'Dinamarca', 'Dominica', 'Ecuador', 'Egipto',
-    'El Salvador', 'Emiratos Árabes Unidos', 'Eritrea', 'Eslovaquia', 'Eslovenia',
-    'Estados Unidos', 'Estonia', 'Etiopía', 'Filipinas', 'Finlandia', 'Fiyi', 'Gabón',
-    'Gambia', 'Georgia', 'Ghana', 'Granada', 'Grecia', 'Guatemala', 'Guinea',
-    'Guinea-Bisáu', 'Guinea Ecuatorial', 'Guyana', 'Haití', 'Honduras', 'Hungría',
-    'India', 'Indonesia', 'Irak', 'Irán', 'Irlanda', 'Islandia', 'Islas Marshall',
-    'Islas Salomón', 'Israel', 'Italia', 'Jamaica', 'Japón', 'Jordania', 'Kazajistán',
-    'Kenia', 'Kirguistán', 'Kiribati', 'Kuwait', 'Laos', 'Lesoto', 'Letonia', 'Líbano',
-    'Liberia', 'Libia', 'Liechtenstein', 'Lituania', 'Luxemburgo', 'Macedonia del Norte',
-    'Madagascar', 'Malasia', 'Malaui', 'Maldivas', 'Malí', 'Malta', 'Marruecos',
-    'Mauricio', 'Mauritania', 'México', 'Micronesia', 'Moldavia', 'Mónaco', 'Mongolia',
-    'Montenegro', 'Mozambique', 'Namibia', 'Nauru', 'Nepal', 'Nicaragua', 'Níger',
-    'Nigeria', 'Noruega', 'Nueva Zelanda', 'Omán', 'Países Bajos', 'Pakistán', 'Palaos',
-    'Panamá', 'Papúa Nueva Guinea', 'Paraguay', 'Perú', 'Polonia', 'Reino Unido',
-    'República Centroafricana', 'República Checa', 'República del Congo',
-    'República Democrática del Congo', 'República Dominicana', 'Ruanda', 'Rumanía',
-    'Rusia', 'Samoa', 'San Cristóbal y Nieves', 'San Marino', 'San Vicente y las Granadinas',
-    'Santa Lucía', 'Santo Tomé y Príncipe', 'Senegal', 'Serbia', 'Seychelles',
-    'Sierra Leona', 'Singapur', 'Siria', 'Somalia', 'Sri Lanka', 'Suazilandia (Esuatini)',
-    'Sudáfrica', 'Sudán', 'Sudán del Sur', 'Suecia', 'Suiza', 'Surinam', 'Tailandia',
-    'Tanzania', 'Tayikistán', 'Timor Oriental', 'Togo', 'Tonga', 'Trinidad y Tobago',
-    'Túnez', 'Turkmenistán', 'Turquía', 'Tuvalu', 'Ucrania', 'Uganda', 'Uruguay',
-    'Uzbekistán', 'Vanuatu', 'Venezuela', 'Vietnam', 'Yemen', 'Yibuti', 'Zambia', 'Zimbabue',
+    'España',
+    'Portugal',
+    'Francia',
+    '---',
+    'Afganistán',
+    'Albania',
+    'Alemania',
+    'Andorra',
+    'Angola',
+    'Antigua y Barbuda',
+    'Arabia Saudita',
+    'Argelia',
+    'Argentina',
+    'Armenia',
+    'Australia',
+    'Austria',
+    'Azerbaiyán',
+    'Bahamas',
+    'Bangladés',
+    'Barbados',
+    'Baréin',
+    'Bélgica',
+    'Belice',
+    'Benín',
+    'Bielorrusia',
+    'Birmania (Myanmar)',
+    'Bolivia',
+    'Bosnia y Herzegovina',
+    'Botsuana',
+    'Brasil',
+    'Brunéi',
+    'Bulgaria',
+    'Burkina Faso',
+    'Burundi',
+    'Bután',
+    'Cabo Verde',
+    'Camboya',
+    'Camerún',
+    'Canadá',
+    'Catar',
+    'Chad',
+    'Chile',
+    'China',
+    'Chipre',
+    'Colombia',
+    'Comoras',
+    'Corea del Norte',
+    'Corea del Sur',
+    'Costa de Marfil',
+    'Costa Rica',
+    'Croacia',
+    'Cuba',
+    'Dinamarca',
+    'Dominica',
+    'Ecuador',
+    'Egipto',
+    'El Salvador',
+    'Emiratos Árabes Unidos',
+    'Eritrea',
+    'Eslovaquia',
+    'Eslovenia',
+    'Estados Unidos',
+    'Estonia',
+    'Etiopía',
+    'Filipinas',
+    'Finlandia',
+    'Fiyi',
+    'Gabón',
+    'Gambia',
+    'Georgia',
+    'Ghana',
+    'Granada',
+    'Grecia',
+    'Guatemala',
+    'Guinea',
+    'Guinea-Bisáu',
+    'Guinea Ecuatorial',
+    'Guyana',
+    'Haití',
+    'Honduras',
+    'Hungría',
+    'India',
+    'Indonesia',
+    'Irak',
+    'Irán',
+    'Irlanda',
+    'Islandia',
+    'Islas Marshall',
+    'Islas Salomón',
+    'Israel',
+    'Italia',
+    'Jamaica',
+    'Japón',
+    'Jordania',
+    'Kazajistán',
+    'Kenia',
+    'Kirguistán',
+    'Kiribati',
+    'Kuwait',
+    'Laos',
+    'Lesoto',
+    'Letonia',
+    'Líbano',
+    'Liberia',
+    'Libia',
+    'Liechtenstein',
+    'Lituania',
+    'Luxemburgo',
+    'Macedonia del Norte',
+    'Madagascar',
+    'Malasia',
+    'Malaui',
+    'Maldivas',
+    'Malí',
+    'Malta',
+    'Marruecos',
+    'Mauricio',
+    'Mauritania',
+    'México',
+    'Micronesia',
+    'Moldavia',
+    'Mónaco',
+    'Mongolia',
+    'Montenegro',
+    'Mozambique',
+    'Namibia',
+    'Nauru',
+    'Nepal',
+    'Nicaragua',
+    'Níger',
+    'Nigeria',
+    'Noruega',
+    'Nueva Zelanda',
+    'Omán',
+    'Países Bajos',
+    'Pakistán',
+    'Palaos',
+    'Panamá',
+    'Papúa Nueva Guinea',
+    'Paraguay',
+    'Perú',
+    'Polonia',
+    'Reino Unido',
+    'República Centroafricana',
+    'República Checa',
+    'República del Congo',
+    'República Democrática del Congo',
+    'República Dominicana',
+    'Ruanda',
+    'Rumanía',
+    'Rusia',
+    'Samoa',
+    'San Cristóbal y Nieves',
+    'San Marino',
+    'San Vicente y las Granadinas',
+    'Santa Lucía',
+    'Santo Tomé y Príncipe',
+    'Senegal',
+    'Serbia',
+    'Seychelles',
+    'Sierra Leona',
+    'Singapur',
+    'Siria',
+    'Somalia',
+    'Sri Lanka',
+    'Suazilandia (Esuatini)',
+    'Sudáfrica',
+    'Sudán',
+    'Sudán del Sur',
+    'Suecia',
+    'Suiza',
+    'Surinam',
+    'Tailandia',
+    'Tanzania',
+    'Tayikistán',
+    'Timor Oriental',
+    'Togo',
+    'Tonga',
+    'Trinidad y Tobago',
+    'Túnez',
+    'Turkmenistán',
+    'Turquía',
+    'Tuvalu',
+    'Ucrania',
+    'Uganda',
+    'Uruguay',
+    'Uzbekistán',
+    'Vanuatu',
+    'Venezuela',
+    'Vietnam',
+    'Yemen',
+    'Yibuti',
+    'Zambia',
+    'Zimbabue',
   ];
 
   final List<String> _provinciasEspana = [
-    'Pontevedra', 'Ourense', 'A Coruña', 'Lugo', '---',
-    'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz',
-    'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ceuta',
-    'Ciudad Real', 'Córdoba', 'Cuenca', 'Girona', 'Granada', 'Guadalajara',
-    'Guipúzcoa', 'Huelva', 'Huesca', 'Illes Balears', 'Jaén', 'La Rioja',
-    'Las Palmas', 'León', 'Lleida', 'Madrid', 'Málaga', 'Melilla', 'Murcia',
-    'Navarra', 'Palencia', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia',
-    'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid',
-    'Vizcaya', 'Zamora', 'Zaragoza',
+    'Pontevedra',
+    'Ourense',
+    'A Coruña',
+    'Lugo',
+    '---',
+    'Álava',
+    'Albacete',
+    'Alicante',
+    'Almería',
+    'Asturias',
+    'Ávila',
+    'Badajoz',
+    'Barcelona',
+    'Burgos',
+    'Cáceres',
+    'Cádiz',
+    'Cantabria',
+    'Castellón',
+    'Ceuta',
+    'Ciudad Real',
+    'Córdoba',
+    'Cuenca',
+    'Girona',
+    'Granada',
+    'Guadalajara',
+    'Guipúzcoa',
+    'Huelva',
+    'Huesca',
+    'Illes Balears',
+    'Jaén',
+    'La Rioja',
+    'Las Palmas',
+    'León',
+    'Lleida',
+    'Madrid',
+    'Málaga',
+    'Melilla',
+    'Murcia',
+    'Navarra',
+    'Palencia',
+    'Salamanca',
+    'Santa Cruz de Tenerife',
+    'Segovia',
+    'Sevilla',
+    'Soria',
+    'Tarragona',
+    'Teruel',
+    'Toledo',
+    'Valencia',
+    'Valladolid',
+    'Vizcaya',
+    'Zamora',
+    'Zaragoza',
   ];
 
   final _organizadorController = TextEditingController();
@@ -88,6 +297,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
   final ImagePicker _picker = ImagePicker();
 
   File? _imagenSeleccionada;
+  String? _bannerUrlActual;
   bool _isLoading = false;
 
   final List<Modalidad> _modalidades = [];
@@ -108,11 +318,70 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
   bool _campeonatoGaliciaMontana = false;
   bool _campeonatoEspanaMontana = false;
 
+  bool get _esEdicion => widget.carreraEditar != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.carreraEditar;
+    if (c != null) {
+      _nombreController.text = c.nombre;
+      _fecha = c.fecha;
+      _localidadController.text =
+          c.localidad.isNotEmpty ? c.localidad : c.lugar;
+      _provinciaController.text = c.provincia;
+      if (_paises.contains(c.pais) && c.pais != '---') {
+        _paisSeleccionado = c.pais;
+      } else if (c.pais.isNotEmpty) {
+        _paisSeleccionado = c.pais;
+      }
+      _organizadorController.text = c.organizador;
+      _webOficialController.text = c.webOficial;
+      _descripcionController.text = c.descripcion;
+      _bannerUrlActual = c.bannerUrl;
+
+      _itra = c.itra;
+      _utmb = c.utmb;
+      _campeonatoGalicia = c.campeonatoGalicia;
+      _campeonatoEspana = c.campeonatoEspana;
+      _campeonatoGaliciaMontana = c.campeonatoGaliciaMontana;
+      _campeonatoEspanaMontana = c.campeonatoEspanaMontana;
+
+      for (final m in c.modalidades) {
+        _modalidades.add(
+          Modalidad(
+            id: m.id,
+            nombre: m.nombre,
+            distanciaKm: m.distanciaKm,
+            desnivelPositivo: m.desnivelPositivo,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _nombreController.dispose();
+    _localidadController.dispose();
+    _provinciaController.dispose();
+    _organizadorController.dispose();
+    _webOficialController.dispose();
+    _descripcionController.dispose();
+    _nombreModalidadController.dispose();
+    super.dispose();
+  }
+
   Future<void> _seleccionarFecha() async {
+    final hoy = DateTime.now();
+    final fechaInicial = _fecha ?? hoy;
+    final primeraFecha =
+        fechaInicial.isBefore(hoy) ? fechaInicial : DateTime(2020);
+
     final DateTime? fechaSeleccionada = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
+      initialDate: fechaInicial,
+      firstDate: _esEdicion ? primeraFecha : hoy,
       lastDate: DateTime(2100),
     );
 
@@ -138,7 +407,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
   Future<File> _comprimirImagen(File imagenOriginal) async {
     final bytes = await imagenOriginal.readAsBytes();
     final image = img.decodeImage(bytes);
-    
+
     if (image == null) {
       throw Exception("Formato de imagen no válido");
     }
@@ -166,9 +435,10 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
     }
 
     final modalidad = Modalidad(
-      id: _modalidadEditandoId ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      nombre: _nombreModalidadController.text.isEmpty ? null : _nombreModalidadController.text,
-      kilometros: _kilometrosSeleccionados!,
+      id: _modalidadEditandoId ??
+          DateTime.now().millisecondsSinceEpoch.toString(),
+      nombre: _nombreModalidadController.text.trim(),
+      distanciaKm: _kilometrosSeleccionados!.toDouble(),
       desnivelPositivo: _desnivelSeleccionado!,
     );
 
@@ -176,7 +446,8 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
       if (_modalidadEditandoId == null) {
         _modalidades.add(modalidad);
       } else {
-        final indice = _modalidades.indexWhere((m) => m.id == _modalidadEditandoId);
+        final indice =
+            _modalidades.indexWhere((m) => m.id == _modalidadEditandoId);
         if (indice != -1) {
           _modalidades[indice] = modalidad;
         }
@@ -188,6 +459,38 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
       _kilometrosSeleccionados = null;
       _desnivelSeleccionado = null;
     });
+  }
+
+  Widget _construirPreviewBanner(Color colorTexto) {
+    if (_imagenSeleccionada != null) {
+      return Padding(
+        padding: const EdgeInsets.all(6),
+        child: Image.file(
+          _imagenSeleccionada!,
+          fit: BoxFit.contain,
+        ),
+      );
+    }
+    if (_bannerUrlActual != null && _bannerUrlActual!.trim().isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(6),
+        child: Image.network(
+          _bannerUrlActual!.trim(),
+          fit: BoxFit.contain,
+        ),
+      );
+    }
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.add_photo_alternate, color: colorTexto, size: 40),
+        const SizedBox(height: 5),
+        Text(
+          context.l10n.anadirBanner,
+          style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold),
+        ),
+      ],
+    );
   }
 
   @override
@@ -208,7 +511,8 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
                   children: [
                     IconButton(
@@ -216,13 +520,15 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                       onPressed: () => Navigator.pop(context),
                     ),
                     Text(
-                      context.l10n.nuevaCarrera,
-                      style: TextStyle(color: colorTexto, fontSize: 20, fontWeight: FontWeight.bold),
+                      _esEdicion ? "Editar carrera" : context.l10n.nuevaCarrera,
+                      style: TextStyle(
+                          color: colorTexto,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
               ),
-              
               Expanded(
                 child: SingleChildScrollView(
                   child: Padding(
@@ -233,35 +539,21 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                           child: GestureDetector(
                             onTap: _seleccionarImagen,
                             child: Container(
-                              height: 120,
+                              height: 150,
                               width: double.infinity,
                               decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.surface.withOpacity(0.2),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surface
+                                    .withOpacity(0.2),
                                 borderRadius: BorderRadius.circular(15),
                                 border: Border.all(color: colorTexto, width: 2),
-                                image: _imagenSeleccionada != null
-                                    ? DecorationImage(
-                                        image: FileImage(_imagenSeleccionada!),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
                               ),
-                              child: _imagenSeleccionada == null
-                                  ? Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(Icons.add_photo_alternate, color: colorTexto, size: 40),
-                                        const SizedBox(height: 5),
-                                        Text(context.l10n.anadirBanner, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
-                                      ],
-                                    )
-                                  : null,
+                              child: _construirPreviewBanner(colorTexto),
                             ),
                           ),
                         ),
-                        
                         const SizedBox(height: 20),
-
                         FormularioCarrera(
                           nombreController: _nombreController,
                           localidadController: _localidadController,
@@ -293,41 +585,50 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                           campeonatoEspana: _campeonatoEspana,
                           campeonatoGaliciaMontana: _campeonatoGaliciaMontana,
                           campeonatoEspanaMontana: _campeonatoEspanaMontana,
-                          onItraChanged: (valor) => setState(() => _itra = valor),
-                          onUtmbChanged: (valor) => setState(() => _utmb = valor),
-                          onCampeonatoGaliciaChanged: (valor) => setState(() => _campeonatoGalicia = valor),
-                          onCampeonatoEspanaChanged: (valor) => setState(() => _campeonatoEspana = valor),
-                          onCampeonatoGaliciaMontanaChanged: (valor) => setState(() => _campeonatoGaliciaMontana = valor),
-                          onCampeonatoEspanaMontanaChanged: (valor) => setState(() => _campeonatoEspanaMontana = valor),
+                          onItraChanged: (valor) =>
+                              setState(() => _itra = valor),
+                          onUtmbChanged: (valor) =>
+                              setState(() => _utmb = valor),
+                          onCampeonatoGaliciaChanged: (valor) =>
+                              setState(() => _campeonatoGalicia = valor),
+                          onCampeonatoEspanaChanged: (valor) =>
+                              setState(() => _campeonatoEspana = valor),
+                          onCampeonatoGaliciaMontanaChanged: (valor) =>
+                              setState(() => _campeonatoGaliciaMontana = valor),
+                          onCampeonatoEspanaMontanaChanged: (valor) =>
+                              setState(() => _campeonatoEspanaMontana = valor),
                         ),
-                        
                         const SizedBox(height: 30),
                         Divider(color: colorTexto.withOpacity(0.3)),
                         const SizedBox(height: 15),
-
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
                             context.l10n.modalidades,
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: colorTexto),
+                            style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: colorTexto),
                           ),
                         ),
-                        
                         if (_modalidades.isNotEmpty)
                           Divider(color: colorTexto.withOpacity(0.3)),
-                        
                         for (final modalidad in _modalidades)
                           ListTile(
-                            leading: Icon(Icons.directions_run, color: colorTexto),
+                            leading:
+                                Icon(Icons.directions_run, color: colorTexto),
                             title: Text(
-                              modalidad.nombre == null || modalidad.nombre!.isEmpty
-                                  ? "${modalidad.kilometros} km"
-                                  : modalidad.nombre!,
-                              style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold),
+                              modalidad.nombre.isEmpty
+                                  ? "${modalidad.kilometros.toInt()} km"
+                                  : modalidad.nombre,
+                              style: TextStyle(
+                                  color: colorTexto,
+                                  fontWeight: FontWeight.bold),
                             ),
                             subtitle: Text(
-                              "${modalidad.kilometros} km · ${modalidad.desnivelPositivo} m+",
-                              style: TextStyle(color: colorTexto.withOpacity(0.8)),
+                              "${modalidad.kilometros.toInt()} km · ${modalidad.desnivelPositivo} m+",
+                              style: TextStyle(
+                                  color: colorTexto.withOpacity(0.8)),
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -336,9 +637,12 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                                   onPressed: () {
                                     setState(() {
                                       _modalidadEditandoId = modalidad.id;
-                                      _nombreModalidadController.text = modalidad.nombre ?? '';
-                                      _kilometrosSeleccionados = modalidad.kilometros;
-                                      _desnivelSeleccionado = modalidad.desnivelPositivo;
+                                      _nombreModalidadController.text =
+                                          modalidad.nombre;
+                                      _kilometrosSeleccionados =
+                                          modalidad.kilometros.toInt();
+                                      _desnivelSeleccionado =
+                                          modalidad.desnivelPositivo;
                                       _mostrarFormularioModalidad = true;
                                     });
                                   },
@@ -347,15 +651,16 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                                 IconButton(
                                   onPressed: () {
                                     setState(() {
-                                      _modalidades.removeWhere((m) => m.id == modalidad.id);
+                                      _modalidades.removeWhere(
+                                          (m) => m.id == modalidad.id);
                                     });
                                   },
-                                  icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                  icon: const Icon(Icons.delete,
+                                      color: Colors.redAccent),
                                 ),
                               ],
                             ),
                           ),
-
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: colorTexto.withOpacity(0.2),
@@ -367,15 +672,14 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                           ),
                           onPressed: () {
                             setState(() {
-                              _mostrarFormularioModalidad = !_mostrarFormularioModalidad;
+                              _mostrarFormularioModalidad =
+                                  !_mostrarFormularioModalidad;
                             });
                           },
                           icon: const Icon(Icons.add),
                           label: Text(context.l10n.anadirModalidad),
-                        ), 
-                        
+                        ),
                         const SizedBox(height: 15),
-
                         if (_mostrarFormularioModalidad)
                           FormularioModalidad(
                             nombreController: _nombreModalidadController,
@@ -395,136 +699,218 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                             },
                             onGuardar: _guardarModalidad,
                           ),
-
                         const SizedBox(height: 40),
-
                         SizedBox(
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: isDark ? Colors.white : Colores.fondo, 
-                              foregroundColor: isDark ? Colors.black : Colores.principal, 
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              backgroundColor:
+                                  isDark ? Colors.white : Colores.fondo,
+                              foregroundColor:
+                                  isDark ? Colors.black : Colores.principal,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10)),
                             ),
-                            onPressed: _isLoading ? null : () async {
-                              final localidad = _localidadController.text.trim();
-                              final localidadValida = RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑçÇ\s'-]+$").hasMatch(localidad);
+                            onPressed: _isLoading
+                                ? null
+                                : () async {
+                                    final localidad =
+                                        _localidadController.text.trim();
+                                    final localidadValida = RegExp(
+                                            r"^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑçÇ\s'-]+$")
+                                        .hasMatch(localidad);
 
-                              if (_nombreController.text.trim().isEmpty ||
-                                  _fecha == null ||
-                                  _localidadController.text.trim().isEmpty ||
-                                  !localidadValida ||
-                                  _provinciaController.text.trim().isEmpty ||
-                                  _paisSeleccionado == null ||
-                                  _paisSeleccionado == '---' ||
-                                  _organizadorController.text.trim().isEmpty ||
-                                  _webOficialController.text.trim().isEmpty ||
-                                  _descripcionController.text.trim().isEmpty ||
-                                  _modalidades.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(context.l10n.errorCamposCarrera)),
-                                );
-                                return;
-                              }
+                                    if (_nombreController.text.trim().isEmpty ||
+                                        _fecha == null ||
+                                        _localidadController.text
+                                            .trim()
+                                            .isEmpty ||
+                                        !localidadValida ||
+                                        _provinciaController.text
+                                            .trim()
+                                            .isEmpty ||
+                                        _paisSeleccionado == null ||
+                                        _paisSeleccionado == '---' ||
+                                        _organizadorController.text
+                                            .trim()
+                                            .isEmpty ||
+                                        _webOficialController.text
+                                            .trim()
+                                            .isEmpty ||
+                                        _descripcionController.text
+                                            .trim()
+                                            .isEmpty ||
+                                        _modalidades.isEmpty) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                            content: Text(context
+                                                .l10n.errorCamposCarrera)),
+                                      );
+                                      return;
+                                    }
 
-                              if (!_webOficialController.text.startsWith('http')) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(context.l10n.errorWebFormato)),
-                                );
-                                return;
-                              }
+                                    if (!_webOficialController.text
+                                        .startsWith('http')) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                context.l10n.errorWebFormato)),
+                                      );
+                                      return;
+                                    }
 
-                              setState(() => _isLoading = true);
+                                    setState(() => _isLoading = true);
 
-                              bool esAdmin = false;
-                              final user = FirebaseAuth.instance.currentUser;
-                              if (user != null) {
-                                final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-                                if (doc.exists) {
-                                  final rol = doc.data()?['rol'];
-                                  if (rol == 'administrador' || rol == 'superAdministrador') {
-                                    esAdmin = true;
-                                  }
-                                }
-                              }
+                                    bool esAdmin = false;
+                                    final user =
+                                        FirebaseAuth.instance.currentUser;
+                                    if (user != null) {
+                                      final doc = await FirebaseFirestore
+                                          .instance
+                                          .collection('usuarios')
+                                          .doc(user.uid)
+                                          .get();
+                                      if (doc.exists) {
+                                        final rol = doc.data()?['rol'];
+                                        if (rol == 'administrador' ||
+                                            rol == 'superAdministrador') {
+                                          esAdmin = true;
+                                        }
+                                      }
+                                    }
 
-                              String idBase = _nombreController.text
-                                  .trim()
-                                  .toLowerCase()
-                                  .replaceAll(' ', '-')
-                                  .replaceAll(RegExp(r'[^a-z0-9\-]'), '');
-                              final anio = _fecha!.year.toString();
-                              final String idBonito = "$idBase$anio"; 
+                                    final String idCarrera;
+                                    if (_esEdicion) {
+                                      idCarrera = widget.carreraEditar!.id;
+                                    } else {
+                                      final idBase = _nombreController.text
+                                          .trim()
+                                          .toLowerCase()
+                                          .replaceAll(' ', '-')
+                                          .replaceAll(
+                                              RegExp(r'[^a-z0-9\-]'), '');
+                                      final anio = _fecha!.year.toString();
+                                      idCarrera = "$idBase$anio";
+                                    }
 
-                              String? bannerUrl;
-                              if (_imagenSeleccionada != null) {
-                                try {
-                                  // 1. Comprimir la imagen (ya lo teníamos)
-                                  final imagenComprimida = await _comprimirImagen(_imagenSeleccionada!);
-                                  
-                                  // 2. Subir a Cloudinary
-                                  final urlSubida = await _storageService.subirBannerCarrera(idBonito, imagenComprimida);
-                                  
-                                  // 3. Verificar que la subida fue bien
-                                  if (urlSubida != null) {
-                                    bannerUrl = urlSubida;
-                                  } else {
-                                    throw Exception("No se pudo obtener la URL de Cloudinary");
-                                  }
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text("${context.l10n.errorSubirImagen} $e"), backgroundColor: Colors.red),
+                                    String? bannerUrl = _bannerUrlActual;
+                                    if (_imagenSeleccionada != null) {
+                                      try {
+                                        final imagenComprimida =
+                                            await _comprimirImagen(
+                                                _imagenSeleccionada!);
+                                        final urlSubida = await _storageService
+                                            .subirBannerCarrera(
+                                                idCarrera, imagenComprimida);
+
+                                        if (urlSubida != null) {
+                                          bannerUrl = urlSubida;
+                                        } else {
+                                          throw Exception(
+                                              "No se pudo obtener la URL de Cloudinary");
+                                        }
+                                      } catch (e) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                                content: Text(
+                                                    "${context.l10n.errorSubirImagen} $e"),
+                                                backgroundColor: Colors.red),
+                                          );
+                                          setState(() => _isLoading = false);
+                                        }
+                                        return;
+                                      }
+                                    }
+
+                                    final modalidadesCarrera = _modalidades
+                                        .map((m) => ModalidadCarrera(
+                                              id: m.id,
+                                              nombre: m.nombre,
+                                              distanciaKm: m.distanciaKm,
+                                              desnivelPositivo:
+                                                  m.desnivelPositivo,
+                                            ))
+                                        .toList();
+
+                                    final carrera = Carrera(
+                                      id: idCarrera,
+                                      nombre: _nombreController.text.trim(),
+                                      fecha: _fecha!,
+                                      lugar: _localidadController.text.trim(),
+                                      localidad:
+                                          _localidadController.text.trim(),
+                                      provincia:
+                                          _provinciaController.text.trim(),
+                                      pais: _paisSeleccionado!,
+                                      organizador:
+                                          _organizadorController.text.trim(),
+                                      webOficial:
+                                          _webOficialController.text.trim(),
+                                      descripcion:
+                                          _descripcionController.text.trim(),
+                                      modalidades: modalidadesCarrera,
+                                      itra: _itra,
+                                      utmb: _utmb,
+                                      campeonatoGalicia: _campeonatoGalicia,
+                                      campeonatoEspana: _campeonatoEspana,
+                                      campeonatoGaliciaMontana:
+                                          _campeonatoGaliciaMontana,
+                                      campeonatoEspanaMontana:
+                                          _campeonatoEspanaMontana,
+                                      estado: _esEdicion
+                                          ? widget.carreraEditar!.estado
+                                          : (esAdmin
+                                              ? "validada"
+                                              : "pendiente"),
+                                      validada: _esEdicion
+                                          ? widget.carreraEditar!.validada
+                                          : esAdmin,
+                                      creadaPor: _esEdicion
+                                          ? widget.carreraEditar!.creadaPor
+                                          : (user?.uid ?? "desconocido"),
+                                      fechaCreacion: _esEdicion
+                                          ? widget.carreraEditar!.fechaCreacion
+                                          : DateTime.now(),
+                                      ultimaActualizacion: DateTime.now(),
+                                      bannerUrl: bannerUrl,
                                     );
-                                    setState(() => _isLoading = false);
-                                  }
-                                  return;
-                                }
-                              }
 
-                              final carrera = Carrera(
-                                id: idBonito,
-                                nombre: _nombreController.text,
-                                fecha: _fecha!,
-                                localidad: _localidadController.text,
-                                provincia: _provinciaController.text,
-                                pais: _paisSeleccionado!,
-                                organizador: _organizadorController.text,
-                                webOficial: _webOficialController.text,
-                                descripcion: _descripcionController.text,
-                                modalidades: _modalidades,
-                                itra: _itra,
-                                utmb: _utmb,
-                                campeonatoGalicia: _campeonatoGalicia,
-                                campeonatoEspana: _campeonatoEspana,
-                                campeonatoGaliciaMontana: _campeonatoGaliciaMontana,
-                                campeonatoEspanaMontana: _campeonatoEspanaMontana,
-                                estado: esAdmin ? "validada" : "pendiente",
-                                validada: esAdmin,
-                                creadaPor: user?.uid ?? "desconocido",
-                                fechaCreacion: DateTime.now(),
-                                ultimaActualizacion: DateTime.now(),
-                                bannerUrl: bannerUrl,
-                              );
-                          
-                              await _carreraService.guardarCarrera(carrera);
-                              
-                              if (!mounted) return;
+                                    await _carreraService
+                                        .guardarCarrera(carrera);
 
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(esAdmin 
-                                    ? context.l10n.carreraGuardadaPublicada 
-                                    : context.l10n.propuestaEnviada),
-                                  backgroundColor: esAdmin ? Colors.green : Colors.orange,
-                                ),
-                              );
-                              Navigator.pop(context);
-                            },
-                            child: _isLoading 
-                                ? CircularProgressIndicator(color: isDark ? Colors.black : Colores.principal)
-                                : Text(context.l10n.guardar, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                    if (!mounted) return;
+
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(_esEdicion
+                                            ? "Carrera actualizada correctamente"
+                                            : (esAdmin
+                                                ? context.l10n
+                                                    .carreraGuardadaPublicada
+                                                : context
+                                                    .l10n.propuestaEnviada)),
+                                        backgroundColor:
+                                            _esEdicion || esAdmin
+                                                ? Colors.green
+                                                : Colors.orange,
+                                      ),
+                                    );
+                                    Navigator.pop(context, carrera);
+                                  },
+                            child: _isLoading
+                                ? CircularProgressIndicator(
+                                    color: isDark
+                                        ? Colors.black
+                                        : Colores.principal)
+                                : Text(context.l10n.guardar,
+                                    style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold)),
                           ),
                         ),
                         const SizedBox(height: 20),

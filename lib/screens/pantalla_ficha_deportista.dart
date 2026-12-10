@@ -1,35 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../models/usuario.dart';
-import '../models/inscripcion.dart';
+import '../models/deportista.dart'; // <-- CAMBIADO
 import '../models/carrera.dart';
-import '../enums/estado_inscripcion.dart';
 import '../enums/rol_usuario.dart';
+import '../services/deportista_service.dart'; // <-- CAMBIADO
 import '../config/colores.dart';
-import '../services/inscripcion_service.dart';
+import 'pantalla_pedidos_deportista.dart';
 import 'pantalla_detalle_carrera.dart';
 import '../utils/extensions.dart';
-import '../utils/traducciones_enums.dart';
-import 'pantalla_pedidos_deportista.dart';
 
 class PantallaFichaDeportista extends StatefulWidget {
-  final Usuario deportista;
+  final Deportista deportista; // <-- CAMBIADO
 
   const PantallaFichaDeportista({super.key, required this.deportista});
 
   @override
-  State<PantallaFichaDeportista> createState() => _PantallaFichaDeportistaState();
+  State<PantallaFichaDeportista> createState() =>
+      _PantallaFichaDeportistaState();
 }
 
 class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
-  final InscripcionService _inscripcionService = InscripcionService();
-  
-  late Future<List<Inscripcion>> _inscripcionesFuture;
-  
-  late Usuario _deportistaActual;
+  final DeportistaService _deportistaService = DeportistaService(); // <-- CAMBIADO
+
+  late Deportista _deportistaActual; // <-- CAMBIADO
   bool _esSuperAdmin = false;
   bool _cargandoPermisos = true;
 
@@ -37,22 +31,16 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
   void initState() {
     super.initState();
     _deportistaActual = widget.deportista;
-    _inscripcionesFuture = _inscripcionService.obtenerPorUsuario(widget.deportista.id);
     _comprobarPermisos();
   }
 
   Future<void> _comprobarPermisos() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-      if (doc.exists) {
-        final usuarioLogueado = Usuario.fromFirestore(doc);
-        setState(() {
-          _esSuperAdmin = usuarioLogueado.rol == RolUsuario.superAdministrador;
-          _cargandoPermisos = false;
-        });
-      }
-    }
+    final esSuper = await _deportistaService.esSuperAdminActual();
+    if (!mounted) return;
+    setState(() {
+      _esSuperAdmin = esSuper;
+      _cargandoPermisos = false;
+    });
   }
 
   Future<void> _abrirUrl(String url) async {
@@ -68,37 +56,28 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
 
   String _calcularDiasParaCumple(DateTime fechaNacimiento) {
     final hoy = DateTime.now();
-    DateTime proximoCumple = DateTime(hoy.year, fechaNacimiento.month, fechaNacimiento.day);
+    DateTime proximoCumple =
+        DateTime(hoy.year, fechaNacimiento.month, fechaNacimiento.day);
     if (proximoCumple.isBefore(hoy)) {
-      proximoCumple = DateTime(hoy.year + 1, fechaNacimiento.month, fechaNacimiento.day);
+      proximoCumple =
+          DateTime(hoy.year + 1, fechaNacimiento.month, fechaNacimiento.day);
     }
     final diferencia = proximoCumple.difference(hoy).inDays;
-    if (diferencia == 0) {
-      return context.l10n.hoyEsSuCumple;
-    } else {
-      return context.l10n.faltanDiasCumple(diferencia);
-    }
+    return diferencia == 0
+        ? context.l10n.hoyEsSuCumple
+        : context.l10n.faltanDiasCumple(diferencia);
   }
 
   Future<void> _cambiarRol(RolUsuario nuevoRol) async {
     try {
-      await FirebaseFirestore.instance
-          .collection('usuarios')
-          .doc(_deportistaActual.id)
-          .update({'rol': nuevoRol.name});
-      
-      final docActualizado = await FirebaseFirestore.instance
-          .collection('usuarios')
-          .doc(_deportistaActual.id)
-          .get();
+      final actualizado = await _deportistaService.cambiarRolYRecargar(
+        _deportistaActual.id,
+        nuevoRol,
+      );
 
       if (!mounted) return;
-
-      if (docActualizado.exists) {
-        setState(() {
-          _deportistaActual = Usuario.fromFirestore(docActualizado);
-        });
-
+      if (actualizado != null) {
+        setState(() => _deportistaActual = actualizado);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("${context.l10n.rolCambiadoA}${nuevoRol.name}"),
@@ -109,7 +88,9 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("${context.l10n.error}: $e"), backgroundColor: Colors.red),
+        SnackBar(
+            content: Text("${context.l10n.error}: $e"),
+            backgroundColor: Colors.red),
       );
     }
   }
@@ -117,40 +98,208 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
   void _mostrarDialogoRol() {
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(context.l10n.cambiarRol),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.cambiarRol),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.person),
+              title: Text(context.l10n.usuarioLabel), // <-- CAMBIADO
+              onTap: () {
+                Navigator.pop(context);
+                _cambiarRol(RolUsuario.usuario);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.admin_panel_settings),
+              title: Text(context.l10n.administradorLabel),
+              onTap: () {
+                Navigator.pop(context);
+                _cambiarRol(RolUsuario.administrador);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.security),
+              title: Text(context.l10n.superAdministradorLabel),
+              onTap: () {
+                Navigator.pop(context);
+                _cambiarRol(RolUsuario.superAdministrador);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bloqueEstadoCarreras(
+    BuildContext context, {
+    required String titulo,
+    required List<Map<String, dynamic>> items, // <-- CAMBIADO
+    required Color colorEstado,
+    required IconData iconoEstado,
+    required String etiquetaEstado,
+  }) {
+    final colorOnSurface = Theme.of(context).colorScheme.onSurface;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(iconoEstado, color: colorEstado, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              "$titulo (${items.length})",
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                color: colorOnSurface,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text("-",
+                style: TextStyle(color: colorOnSurface.withValues(alpha: 0.6))),
+          )
+        else
+          ...items.map((mapItem) {
+            final carrera = mapItem['carrera'] as Carrera;
+            final modalidad = (mapItem['modalidad'] ?? '').toString();
+            final fechaTexto =
+                "${carrera.fecha.day}/${carrera.fecha.month}/${carrera.fecha.year}";
+            final subtitulo = modalidad.isNotEmpty
+                ? "$fechaTexto · ${carrera.localidad} · $modalidad"
+                : "$fechaTexto · ${carrera.localidad}";
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: colorEstado.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colorEstado.withValues(alpha: 0.3)),
+              ),
+              child: ListTile(
+                dense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                leading: Icon(iconoEstado, color: colorEstado, size: 22),
+                title: Text(
+                  carrera.nombre,
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: colorOnSurface),
+                ),
+                subtitle: Text(
+                  subtitulo,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: colorOnSurface.withValues(alpha: 0.75)),
+                ),
+                trailing: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: colorEstado.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    etiquetaEstado,
+                    style: TextStyle(
+                        color: colorEstado,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11),
+                  ),
+                ),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => PantallaDetalleCarrera(carrera: carrera)),
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+
+  Widget _tarjetaCarrerasDeportista(
+      BuildContext context, String deportistaId) {
+    final colorOnSurface = Theme.of(context).colorScheme.onSurface;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: FutureBuilder<Map<String, List<Map<String, dynamic>>>>( // <-- CAMBIADO
+        future: _deportistaService.obtenerObjetivosFuturos(deportistaId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: CircularProgressIndicator(color: Colores.principal),
+              ),
+            );
+          }
+
+          final mapa = snapshot.data ?? <String, List<Map<String, dynamic>>>{}; // <-- CAMBIADO
+          final inscritas = mapa['inscritas'] ?? [];
+          final interesadas = mapa['interesadas'] ?? [];
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ListTile(
-                leading: const Icon(Icons.person),
-                title: Text(context.l10n.usuarioLabel),
-                onTap: () {
-                  Navigator.pop(context);
-                  _cambiarRol(RolUsuario.usuario);
-                },
+              Row(
+                children: [
+                  Icon(Icons.directions_run, color: Colores.principal),
+                  const SizedBox(width: 10),
+                  Text(
+                    "Objetivos",
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        color: Colores.principal),
+                  ),
+                ],
               ),
-              ListTile(
-                leading: const Icon(Icons.admin_panel_settings),
-                title: Text(context.l10n.administradorLabel),
-                onTap: () {
-                  Navigator.pop(context);
-                  _cambiarRol(RolUsuario.administrador);
-                },
+              const SizedBox(height: 14),
+              _bloqueEstadoCarreras(
+                context,
+                titulo: "Inscrito",
+                items: inscritas,
+                colorEstado: Colors.green.shade700,
+                iconoEstado: Icons.check_circle,
+                etiquetaEstado: "Inscrito",
               ),
-              ListTile(
-                leading: const Icon(Icons.security),
-                title: Text(context.l10n.superAdministradorLabel),
-                onTap: () {
-                  Navigator.pop(context);
-                  _cambiarRol(RolUsuario.superAdministrador);
-                },
+              const SizedBox(height: 12),
+              _bloqueEstadoCarreras(
+                context,
+                titulo: "Interesado",
+                items: interesadas,
+                colorEstado: Colors.amber.shade800,
+                iconoEstado: Icons.star,
+                etiquetaEstado: "Interesado",
               ),
+              if (inscritas.isEmpty && interesadas.isEmpty)
+                Text(
+                  context.l10n.nadieApuntado,
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: colorOnSurface.withValues(alpha: 0.7)),
+                ),
             ],
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -161,9 +310,11 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
     final d = _deportistaActual;
 
     final fechaOriginal = d.fechaNacimiento;
-    final fechaUtc = fechaOriginal.toUtc();
-    final fechaCorregida = DateTime.utc(fechaUtc.year, fechaUtc.month, fechaUtc.day);
-    final fechaFormateada = "${fechaCorregida.day}/${fechaCorregida.month}/${fechaCorregida.year}";
+    final fechaUtc = fechaOriginal?.toUtc() ?? DateTime.now().toUtc();
+    final fechaCorregida =
+        DateTime.utc(fechaUtc.year, fechaUtc.month, fechaUtc.day);
+    final fechaFormateada =
+        "${fechaCorregida.day}/${fechaCorregida.month}/${fechaCorregida.year}";
     final textoCumple = _calcularDiasParaCumple(fechaCorregida);
     final textoFechaCompleta = "$fechaFormateada - $textoCumple";
 
@@ -182,6 +333,12 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
       );
     }
 
+    final claveCategoria =
+        _deportistaService.normalizarClaveCategoria(d.categoriaFavorita);
+    final tieneCategoria = claveCategoria.isNotEmpty;
+    final textoCategoriaFavorita = _deportistaService.traducirCategoriaFavorita(
+        context, d.categoriaFavorita);
+
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -195,7 +352,8 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
                   children: [
                     IconButton(
@@ -204,20 +362,22 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                     ),
                     Text(
                       context.l10n.fichaDeportista,
-                      style: TextStyle(color: colorTexto, fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          color: colorTexto,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold),
                     ),
                     const Spacer(),
                     if (_esSuperAdmin) ...[
                       IconButton(
                         icon: Icon(Icons.shopping_bag, color: colorTexto),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => PantallaPedidosDeportista(deportistaId: _deportistaActual.id),
-                            ),
-                          );
-                        },
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PantallaPedidosDeportista(
+                                deportistaId: _deportistaActual.id),
+                          ),
+                        ),
                         tooltip: "Ver compras",
                       ),
                       IconButton(
@@ -229,12 +389,10 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                   ],
                 ),
               ),
-
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
-                    // --- AVATAR Y NOMBRE ---
                     Center(
                       child: CircleAvatar(
                         radius: 60,
@@ -243,38 +401,44 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                             ? NetworkImage(d.foto!)
                             : null,
                         child: d.foto == null || d.foto!.isEmpty
-                            ? Icon(Icons.person, color: Colores.principal, size: 80)
+                            ? Icon(Icons.person,
+                                color: Colores.principal, size: 80)
                             : null,
                       ),
                     ),
                     const SizedBox(height: 20),
-
                     Center(
                       child: Text(
-                        "${d.nombre} ${d.apellidos}",
-                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: colorTexto),
+                        d.nombreCompleto,
+                        style: TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.bold,
+                            color: colorTexto),
                         textAlign: TextAlign.center,
                       ),
                     ),
-                    
                     Center(
                       child: Container(
                         margin: const EdgeInsets.only(top: 10),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface.withOpacity(0.2),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surface
+                              .withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
                           d.rol.name.toUpperCase(),
-                          style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold, fontSize: 12),
+                          style: TextStyle(
+                              color: colorTexto,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12),
                         ),
                       ),
                     ),
-                    
                     const SizedBox(height: 30),
-
-                    // --- DATOS BÁSICOS ---
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
@@ -283,17 +447,16 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                       ),
                       child: Column(
                         children: [
-                          _filaDato(context, Icons.location_on, context.l10n.localidadDeportista, d.localidad),
+                          _filaDato(context, Icons.location_on,
+                              context.l10n.localidadDeportista, d.localidad),
                           const Divider(),
-                          _filaDato(context, Icons.cake, context.l10n.cumpleanos, textoFechaCompleta),
+                          _filaDato(context, Icons.cake,
+                              context.l10n.cumpleanos, textoFechaCompleta),
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 20),
-
-                    // --- DEPORTES ---
-                    if (d.deportes.isNotEmpty || d.categoriaFavorita != null)
+                    if (d.deportes.isNotEmpty || tieneCategoria)
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
@@ -307,48 +470,73 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                               children: [
                                 Icon(Icons.sports, color: Colores.principal),
                                 const SizedBox(width: 10),
-                                Text(context.l10n.deportes, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colores.principal)),
+                                Text(context.l10n.deportes,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 18,
+                                        color: Colores.principal)),
                               ],
                             ),
                             const SizedBox(height: 10),
-                            
                             if (d.deportes.isNotEmpty) ...[
-                              Text(context.l10n.modalidadesDeportista, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+                              Text(context.l10n.modalidadesDeportista,
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7))),
                               const SizedBox(height: 5),
                               Wrap(
                                 spacing: 6,
                                 runSpacing: 6,
-                                children: d.deportes.map((deporte) {
+                                children: d.deportes.map((itemDeporte) {
                                   return Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: Colores.principal.withOpacity(0.1),
+                                      color: Colores.principal
+                                          .withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(15),
                                     ),
-                                    child: Text(deporte, style: TextStyle(color: Colores.principal, fontWeight: FontWeight.bold, fontSize: 13)),
+                                    child: Text(itemDeporte.toString(),
+                                        style: TextStyle(
+                                            color: Colores.principal,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13)),
                                   );
                                 }).toList(),
                               ),
                             ],
-                            
-                            if (d.deportes.isNotEmpty && d.categoriaFavorita != null)
+                            if (d.deportes.isNotEmpty && tieneCategoria)
                               const SizedBox(height: 15),
-                            
-                            if (d.categoriaFavorita != null) ...[
-                              Text(context.l10n.categoriaFavoritaLabel, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+                            if (tieneCategoria) ...[
+                              Text(context.l10n.categoriaFavoritaLabel,
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.7))),
                               const SizedBox(height: 5),
                               Text(
-                                d.categoriaFavorita.nombreTraducido(context),
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).colorScheme.onSurface),
+                                textoCategoriaFavorita,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface),
                               ),
                             ],
                           ],
                         ),
                       ),
-
                     const SizedBox(height: 20),
-
-                    // --- LOGÍSTICA ---
+                    _tarjetaCarrerasDeportista(context, d.id),
+                    const SizedBox(height: 20),
                     if (d.comparteCoche || d.comparteAlojamiento)
                       Container(
                         padding: const EdgeInsets.all(20),
@@ -361,25 +549,32 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.directions_car, color: Colores.principal),
+                                Icon(Icons.directions_car,
+                                    color: Colores.principal),
                                 const SizedBox(width: 10),
-                                Text(context.l10n.logisticaCarreras, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colores.principal)),
+                                Text(context.l10n.logisticaCarreras,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        color: Colores.principal)),
                               ],
                             ),
                             const SizedBox(height: 10),
-                            if (d.comparteCoche) 
-                              _filaDato(context, Icons.check_circle, context.l10n.comparteCoche, context.l10n.disponible),
-                            if (d.comparteAlojamiento) 
-                              _filaDato(context, Icons.check_circle, context.l10n.comparteAlojamiento, context.l10n.disponible),
+                            if (d.comparteCoche)
+                              _filaDato(context, Icons.check_circle,
+                                  context.l10n.comparteCoche,
+                                  context.l10n.disponible),
+                            if (d.comparteAlojamiento)
+                              _filaDato(context, Icons.check_circle,
+                                  context.l10n.comparteAlojamiento,
+                                  context.l10n.disponible),
                           ],
                         ),
                       ),
-
                     const SizedBox(height: 20),
-
-                    // --- REDES ---
-                    if ((d.stravaUrl != null && d.stravaUrl!.isNotEmpty) || 
-                        (d.instagramUrl != null && d.instagramUrl!.isNotEmpty) || 
+                    if ((d.stravaUrl != null && d.stravaUrl!.isNotEmpty) ||
+                        (d.instagramUrl != null &&
+                            d.instagramUrl!.isNotEmpty) ||
                         (d.utmbUrl != null && d.utmbUrl!.isNotEmpty))
                       Container(
                         padding: const EdgeInsets.all(20),
@@ -394,7 +589,11 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                               children: [
                                 Icon(Icons.link, color: Colores.principal),
                                 const SizedBox(width: 10),
-                                Text(context.l10n.misRedes, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colores.principal)),
+                                Text(context.l10n.misRedes,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        color: Colores.principal)),
                               ],
                             ),
                             const SizedBox(height: 15),
@@ -404,23 +603,34 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                                 spacing: 10,
                                 runSpacing: 10,
                                 children: [
-                                  if (d.stravaUrl != null && d.stravaUrl!.isNotEmpty)
+                                  if (d.stravaUrl != null &&
+                                      d.stravaUrl!.isNotEmpty)
                                     ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(backgroundColor: Colors.orange.shade800, foregroundColor: Colors.white),
+                                      style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              Colors.orange.shade800,
+                                          foregroundColor: Colors.white),
                                       onPressed: () => _abrirUrl(d.stravaUrl!),
                                       icon: const Icon(Icons.directions_run),
                                       label: Text(context.l10n.strava),
                                     ),
-                                  if (d.instagramUrl != null && d.instagramUrl!.isNotEmpty)
+                                  if (d.instagramUrl != null &&
+                                      d.instagramUrl!.isNotEmpty)
                                     ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(backgroundColor: Colors.pink.shade400, foregroundColor: Colors.white),
-                                      onPressed: () => _abrirUrl(d.instagramUrl!),
+                                      style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.pink.shade400,
+                                          foregroundColor: Colors.white),
+                                      onPressed: () =>
+                                          _abrirUrl(d.instagramUrl!),
                                       icon: const Icon(Icons.camera_alt),
                                       label: Text(context.l10n.instagram),
                                     ),
-                                  if (d.utmbUrl != null && d.utmbUrl!.isNotEmpty)
+                                  if (d.utmbUrl != null &&
+                                      d.utmbUrl!.isNotEmpty)
                                     ElevatedButton.icon(
-                                      style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade800, foregroundColor: Colors.white),
+                                      style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.blue.shade800,
+                                          foregroundColor: Colors.white),
                                       onPressed: () => _abrirUrl(d.utmbUrl!),
                                       icon: const Icon(Icons.terrain),
                                       label: Text(context.l10n.utmb),
@@ -431,90 +641,6 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                           ],
                         ),
                       ),
-
-                    const SizedBox(height: 20),
-
-                    // --- CARRERAS DEL DEPORTISTA (NUEVO) ---
-                    FutureBuilder<List<Inscripcion>>(
-                      future: _inscripcionesFuture,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          return const SizedBox.shrink();
-                        }
-                        if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                          return const SizedBox.shrink();
-                        }
-
-                        final inscripciones = snapshot.data!;
-
-                        return Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surface,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(Icons.flag, color: Colores.principal),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    "Carreras",
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colores.principal),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              ...inscripciones.map((inscripcion) {
-                                return FutureBuilder<DocumentSnapshot>(
-                                  future: FirebaseFirestore.instance.collection('carreras').doc(inscripcion.carreraId).get(),
-                                  builder: (context, carreraSnapshot) {
-                                    if (!carreraSnapshot.hasData || !carreraSnapshot.data!.exists) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    final carrera = Carrera.fromFirestore(carreraSnapshot.data!);
-                                    return ListTile(
-                                      dense: true,
-                                      title: Text(carrera.nombre, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
-                                      subtitle: Text(
-                                        inscripcion.estado == EstadoInscripcion.inscrito ? "Inscrito" : "Interesado",
-                                        style: TextStyle(
-                                          color: inscripcion.estado == EstadoInscripcion.inscrito 
-                                            ? Colors.green 
-                                            : Colors.amber,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                      trailing: Icon(
-                                        inscripcion.estado == EstadoInscripcion.inscrito 
-                                          ? Icons.check_circle 
-                                          : Icons.star,
-                                        color: inscripcion.estado == EstadoInscripcion.inscrito 
-                                          ? Colors.green 
-                                          : Colors.amber,
-                                        size: 18,
-                                      ),
-                                      onTap: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) => PantallaDetalleCarrera(carrera: carrera),
-                                          ),
-                                        );
-                                      },
-                                    );
-                                  },
-                                );
-                              }),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-
                     const SizedBox(height: 30),
                   ],
                 ),
@@ -526,7 +652,8 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
     );
   }
 
-  Widget _filaDato(BuildContext context, IconData icono, String titulo, String valor) {
+  Widget _filaDato(
+      BuildContext context, IconData icono, String titulo, String valor) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -537,8 +664,18 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titulo, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 12)),
-                Text(valor, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).colorScheme.onSurface)),
+                Text(titulo,
+                    style: TextStyle(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                        fontSize: 12)),
+                Text(valor,
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        color: Theme.of(context).colorScheme.onSurface)),
               ],
             ),
           ),

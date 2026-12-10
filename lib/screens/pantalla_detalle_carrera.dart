@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config/colores.dart';
 import '../models/carrera.dart';
+import '../models/deportista.dart';
 import '../models/inscripcion.dart';
 import '../enums/estado_inscripcion.dart';
+import '../services/deportista_service.dart';
 import '../services/inscripcion_service.dart';
 import '../utils/extensions.dart';
-import '../widgets/carrera/tablon_anuncios.dart'; // <-- IMPORT AÑADIDO
+import '../widgets/carrera/tablon_anuncios.dart';
+import 'pantalla_nueva_carrera.dart';
 
 class PantallaDetalleCarrera extends StatefulWidget {
   final Carrera carrera;
@@ -20,44 +23,127 @@ class PantallaDetalleCarrera extends StatefulWidget {
 }
 
 class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
+  final DeportistaService _deportistaService = DeportistaService();
   final InscripcionService _inscripcionService = InscripcionService();
   final usuario = FirebaseAuth.instance.currentUser;
-  
+
+  late Carrera _carreraActual;
   Inscripcion? _miInscripcion;
   bool _cargando = true;
+  bool _esAdmin = false;
   String? _modalidadSeleccionadaId;
   bool _haHabidoCambios = false;
-  
-  List<Map<String, dynamic>> _listaCompaneros = [];
+
+  final List<dynamic> _listaCompaneros = [];
 
   @override
   void initState() {
     super.initState();
-    _comprobarEstado();
+    _carreraActual = widget.carrera;
+    _comprobarEstadoYRol();
     _cargarCompaneros();
   }
 
   Future<void> _cargarCompaneros() async {
-    final lista = await _inscripcionService.obtenerNombresInscritos(widget.carrera.id);
+    final lista =
+        await _inscripcionService.obtenerNombresInscritos(_carreraActual.id);
     if (mounted) {
       setState(() {
-        _listaCompaneros = lista;
+        _listaCompaneros
+          ..clear()
+          ..addAll(lista);
       });
     }
   }
 
-  Future<void> _comprobarEstado() async {
-    if (usuario == null) return;
-    final inscripcion = await _inscripcionService.comprobarInscripcion(usuario!.uid, widget.carrera.id);
+  Future<void> _comprobarEstadoYRol() async {
+    if (usuario == null) {
+      setState(() => _cargando = false);
+      return;
+    }
+
+    bool esAdmin = false;
+    try {
+      final deportista = await _deportistaService.obtenerPorId(usuario!.uid);
+      esAdmin = _deportistaService.tienePermisosAdmin(deportista);
+    } catch (_) {}
+
+    final inscripcion = await _inscripcionService.comprobarInscripcion(
+        usuario!.uid, _carreraActual.id);
+    if (!mounted) return;
     setState(() {
+      _esAdmin = esAdmin;
       _miInscripcion = inscripcion;
       _cargando = false;
       if (inscripcion != null) {
-        _modalidadSeleccionadaId = inscripcion.modalidadId;
-      } else if (widget.carrera.modalidades.isNotEmpty) {
-        _modalidadSeleccionadaId = widget.carrera.modalidades.first.id;
+        _modalidadSeleccionadaId = inscripcion.idModalidad;
+      } else if (_carreraActual.modalidades.isNotEmpty) {
+        _modalidadSeleccionadaId = _carreraActual.modalidades.first.id;
       }
     });
+  }
+
+  Future<void> _editarCarrera() async {
+    final resultado = await Navigator.push<Carrera>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PantallaNuevaCarrera(carreraEditar: _carreraActual),
+      ),
+    );
+
+    if (resultado != null && mounted) {
+      setState(() {
+        _carreraActual = resultado;
+        _haHabidoCambios = true;
+        if (_carreraActual.modalidades.isNotEmpty &&
+            !_carreraActual.modalidades
+                .any((m) => m.id == _modalidadSeleccionadaId)) {
+          _modalidadSeleccionadaId = _carreraActual.modalidades.first.id;
+        }
+      });
+    }
+  }
+
+  Future<void> _abrirEnlace(String url) async {
+    final limpia = url.trim();
+    if (limpia.isEmpty) return;
+    final uri = Uri.tryParse(
+      limpia.startsWith('http://') || limpia.startsWith('https://')
+          ? limpia
+          : 'https://$limpia',
+    );
+    if (uri == null ||
+        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("${context.l10n.errorAbrirEnlace}$limpia")),
+        );
+      }
+    }
+  }
+
+  void _verCartelCompleto(BuildContext context, String url) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          alignment: Alignment.topRight,
+          children: [
+            InteractiveViewer(
+              child: Center(
+                child: Image.network(url, fit: BoxFit.contain),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: Colors.white, size: 28),
+              onPressed: () => Navigator.pop(dialogContext),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _apuntarse(EstadoInscripcion estado) async {
@@ -65,43 +151,46 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
 
     setState(() => _cargando = true);
 
-    String aliasUsuario = "usuario"; 
+    String aliasDeportista = "deportista";
     try {
-      final userDoc = await FirebaseFirestore.instance.collection('usuarios').doc(usuario!.uid).get();
-      if (userDoc.exists) {
-        final data = userDoc.data();
-        final nombre = (data?['nombre'] ?? '').toString().trim().toLowerCase();
-        final apellidos = (data?['apellidos'] ?? '').toString().trim().toLowerCase();
-        
-        final nombreLimpio = nombre.replaceAll(' ', '').replaceAll(RegExp(r'[^a-z]'), '');
-        final apellidosLimpios = apellidos.replaceAll(' ', '').replaceAll(RegExp(r'[^a-z]'), '');
+      final Deportista? deportista =
+          await _deportistaService.obtenerPorId(usuario!.uid);
+      if (deportista != null) {
+        final nombre = deportista.nombre.trim().toLowerCase();
+        final apellidos = deportista.apellidos.trim().toLowerCase();
+
+        final nombreLimpio =
+            nombre.replaceAll(' ', '').replaceAll(RegExp(r'[^a-z]'), '');
+        final apellidosLimpios =
+            apellidos.replaceAll(' ', '').replaceAll(RegExp(r'[^a-z]'), '');
 
         String inicialesApellidos = '';
         if (apellidosLimpios.length >= 4) {
-          inicialesApellidos = apellidosLimpios.substring(0, 4); 
+          inicialesApellidos = apellidosLimpios.substring(0, 4);
         } else {
           inicialesApellidos = apellidosLimpios;
         }
 
-        aliasUsuario = "$nombreLimpio$inicialesApellidos";
+        aliasDeportista = "$nombreLimpio$inicialesApellidos";
       }
     } catch (e) {
-      print("${context.l10n.errorAlias}$e");
+      debugPrint("${context.l10n.errorAlias}$e");
     }
 
-    final String idInscripcion = "${aliasUsuario}_${widget.carrera.id}";
+    final String idInscripcion = "${aliasDeportista}_${_carreraActual.id}";
 
     final nuevaInscripcion = Inscripcion(
       id: idInscripcion,
-      usuarioId: usuario!.uid,
-      carreraId: widget.carrera.id,
-      modalidadId: _modalidadSeleccionadaId!,
+      deportistaId: usuario!.uid,
+      carreraId: _carreraActual.id,
+      idModalidad: _modalidadSeleccionadaId!,
+      fechaInscripcion: DateTime.now(),
       estado: estado,
     );
 
     await _inscripcionService.guardar(nuevaInscripcion);
     await _cargarCompaneros();
-    
+
     if (mounted) {
       setState(() {
         _miInscripcion = nuevaInscripcion;
@@ -110,7 +199,9 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(estado == EstadoInscripcion.inscrito ? context.l10n.teHasInscrito : context.l10n.marcadoComoInteresado),
+          content: Text(estado == EstadoInscripcion.inscrito
+              ? context.l10n.teHasInscrito
+              : context.l10n.marcadoComoInteresado),
           backgroundColor: Colors.green,
         ),
       );
@@ -119,15 +210,19 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
 
   Future<void> _borrarInscripcion() async {
     if (_miInscripcion == null) return;
-    
-    bool confirmar = await showDialog(
+
+    final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.l10n.cancelarInscripcion),
         content: Text(context.l10n.confirmarCancelarInscripcion),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.no)),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.siCancelar)),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.no)),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.siCancelar)),
         ],
       ),
     );
@@ -137,30 +232,60 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
     setState(() => _cargando = true);
     await _inscripcionService.eliminar(_miInscripcion!.id);
     await _cargarCompaneros();
-    
+
     if (mounted) {
       setState(() {
         _miInscripcion = null;
         _cargando = false;
-        _haHabidoCambios = true; 
-        if (widget.carrera.modalidades.isNotEmpty) {
-          _modalidadSeleccionadaId = widget.carrera.modalidades.first.id;
+        _haHabidoCambios = true;
+        if (_carreraActual.modalidades.isNotEmpty) {
+          _modalidadSeleccionadaId = _carreraActual.modalidades.first.id;
         }
       });
     }
+  }
+
+  List<String> _obtenerEtiquetasCompeticion(BuildContext context, Carrera c) {
+    final etiquetas = <String>[];
+    if (c.itra) etiquetas.add(context.l10n.filtroItra);
+    if (c.utmb) etiquetas.add(context.l10n.filtroUtmb);
+    if (c.campeonatoGalicia) etiquetas.add(context.l10n.filtroGallegaTrail);
+    if (c.campeonatoGaliciaMontana) {
+      etiquetas.add(context.l10n.filtroGallegaMontana);
+    }
+    if (c.campeonatoEspana) etiquetas.add(context.l10n.filtroEspanaTrail);
+    if (c.campeonatoEspanaMontana) {
+      etiquetas.add(context.l10n.filtroEspanaMontana);
+    }
+    return etiquetas;
+  }
+
+  String _formatearUbicacion(Carrera c) {
+    final partes = <String>[];
+    final loc =
+        c.localidad.trim().isNotEmpty ? c.localidad.trim() : c.lugar.trim();
+    if (loc.isNotEmpty) partes.add(loc);
+    if (c.provincia.trim().isNotEmpty) partes.add("(${c.provincia.trim()})");
+    if (c.pais.trim().isNotEmpty) partes.add("· ${c.pais.trim()}");
+    return partes.join(" ");
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
-    final c = widget.carrera;
+    final colorSuperficie = Theme.of(context).colorScheme.surface;
+    final colorOnSurface = Theme.of(context).colorScheme.onSurface;
+    final c = _carreraActual;
+    final tieneBanner = c.bannerUrl != null && c.bannerUrl!.trim().isNotEmpty;
+    final etiquetasCompeticion = _obtenerEtiquetasCompeticion(context, c);
+    final ubicacionTexto = _formatearUbicacion(c);
 
-    return PopScope( 
-      canPop: false, 
+    return PopScope(
+      canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        Navigator.pop(context, _haHabidoCambios); 
+        Navigator.pop(context, _haHabidoCambios);
       },
       child: Scaffold(
         body: Container(
@@ -175,12 +300,14 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   child: Row(
                     children: [
                       IconButton(
                         icon: Icon(Icons.arrow_back, color: colorTexto),
-                        onPressed: () => Navigator.pop(context, _haHabidoCambios),
+                        onPressed: () =>
+                            Navigator.pop(context, _haHabidoCambios),
                       ),
                       Expanded(
                         child: Text(
@@ -194,25 +321,30 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (_esAdmin)
+                        IconButton(
+                          icon: Icon(Icons.edit, color: colorTexto),
+                          tooltip: "Editar carrera",
+                          onPressed: _editarCarrera,
+                        ),
                     ],
                   ),
                 ),
-
                 Expanded(
-                  child: _cargando 
-                      ? Center(child: CircularProgressIndicator(color: colorTexto))
+                  child: _cargando
+                      ? Center(
+                          child: CircularProgressIndicator(color: colorTexto))
                       : ListView(
                           padding: const EdgeInsets.all(20),
                           children: [
-                            // --- TARJETA DE INFORMACIÓN ---
                             Container(
                               padding: const EdgeInsets.all(20),
                               decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.surface,
+                                color: colorSuperficie,
                                 borderRadius: BorderRadius.circular(20),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
+                                    color: colorOnSurface.withOpacity(0.1),
                                     blurRadius: 10,
                                     offset: const Offset(0, 5),
                                   ),
@@ -221,99 +353,325 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(c.nombre, style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
-                                  const SizedBox(height: 10),
-                                  Text("${c.localidad} (${c.provincia})", style: TextStyle(fontSize: 18, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
-                                  const SizedBox(height: 10),
-                                  Text("${context.l10n.fechaLabel} ${c.fecha.day}/${c.fecha.month}/${c.fecha.year}", style: TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurface)),
-                                  const SizedBox(height: 15),
-                                  
-                                  Text(context.l10n.distanciasDesniveles, style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
-                                  ...c.modalidades.map((m) => Padding(
-                                    padding: const EdgeInsets.only(top: 5),
-                                    child: Text("• ${m.nombre ?? 'Distancia'} : ${m.kilometros} km · ${m.desnivelPositivo} m+", style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
-                                  )),
-                                  
-                                  const SizedBox(height: 20),
-                                  
-                                  Text(context.l10n.companerosApuntados, style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
-                                  if (_listaCompaneros.isEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 5),
-                                      child: Text(context.l10n.nadieApuntado, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
-                                    ),
-                                  ..._listaCompaneros.map((companero) => Padding(
-                                    padding: const EdgeInsets.only(top: 5),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          companero['estado'] == EstadoInscripcion.inscrito ? Icons.check_circle : Icons.star,
-                                          color: companero['estado'] == EstadoInscripcion.inscrito ? Colors.green : Colors.amber,
-                                          size: 20,
+                                  if (tieneBanner) ...[
+                                    GestureDetector(
+                                      onTap: () => _verCartelCompleto(
+                                          context, c.bannerUrl!.trim()),
+                                      child: Container(
+                                        height: 240,
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(8),
+                                        decoration: BoxDecoration(
+                                          color:
+                                              colorOnSurface.withOpacity(0.06),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
                                         ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          companero['nombre'],
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w500,
-                                            color: companero['estado'] == EstadoInscripcion.inscrito ? Colors.green[800] : Colors.amber[800],
+                                        child: Image.network(
+                                          c.bannerUrl!.trim(),
+                                          fit: BoxFit.contain,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
+                                  Text(
+                                    c.nombre,
+                                    style: TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.bold,
+                                      color: colorOnSurface,
+                                    ),
+                                  ),
+                                  if (ubicacionTexto.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      children: [
+                                        Icon(Icons.location_on,
+                                            size: 18,
+                                            color: Colores.principal),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            ubicacionTexto,
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              color: colorOnSurface
+                                                  .withOpacity(0.75),
+                                            ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                  )),
+                                  ],
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Icon(Icons.calendar_today,
+                                          size: 18, color: Colores.principal),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        "${context.l10n.fechaLabel} ${c.fecha.day}/${c.fecha.month}/${c.fecha.year}",
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w500,
+                                          color: colorOnSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (c.organizador.trim().isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Icon(Icons.groups,
+                                            size: 18,
+                                            color: Colores.principal),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            "Organizador: ${c.organizador.trim()}",
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              color: colorOnSurface,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  if (c.descripcion.trim().isNotEmpty) ...[
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      "Descripción",
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: colorOnSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      c.descripcion.trim(),
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        height: 1.4,
+                                        color: colorOnSurface.withOpacity(0.85),
+                                      ),
+                                    ),
+                                  ],
+                                  if (etiquetasCompeticion.isNotEmpty) ...[
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      context.l10n.filtroCompeticion,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: colorOnSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: etiquetasCompeticion
+                                          .map((etiqueta) => Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 5),
+                                                decoration: BoxDecoration(
+                                                  color: Colores.principal
+                                                      .withOpacity(0.12),
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                ),
+                                                child: Text(
+                                                  etiqueta,
+                                                  style: TextStyle(
+                                                    color: Colores.principal,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ))
+                                          .toList(),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    context.l10n.distanciasDesniveles,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: colorOnSurface,
+                                    ),
+                                  ),
+                                  if (c.modalidades.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 5),
+                                      child: Text(
+                                        "-",
+                                        style: TextStyle(
+                                            color: colorOnSurface
+                                                .withOpacity(0.7)),
+                                      ),
+                                    )
+                                  else
+                                    ...c.modalidades.map((m) {
+                                      final etiquetaModalidad =
+                                          m.nombre.trim().isEmpty
+                                              ? 'Distancia'
+                                              : m.nombre.trim();
+                                      return Padding(
+                                        padding: const EdgeInsets.only(top: 5),
+                                        child: Text(
+                                          "• $etiquetaModalidad : ${m.kilometros} km · ${m.desnivelPositivo} m+",
+                                          style:
+                                              TextStyle(color: colorOnSurface),
+                                        ),
+                                      );
+                                    }),
+                                  if (c.webOficial.trim().isNotEmpty) ...[
+                                    const SizedBox(height: 18),
+                                    ElevatedButton.icon(
+                                      onPressed: () =>
+                                          _abrirEnlace(c.webOficial),
+                                      icon:
+                                          const Icon(Icons.language, size: 18),
+                                      label: const Text("Web oficial"),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colores.principal,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 20),
+                                  Text(
+                                    context.l10n.companerosApuntados,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: colorOnSurface,
+                                    ),
+                                  ),
+                                  if (_listaCompaneros.isEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 5),
+                                      child: Text(
+                                        context.l10n.nadieApuntado,
+                                        style: TextStyle(
+                                          color:
+                                              colorOnSurface.withOpacity(0.7),
+                                        ),
+                                      ),
+                                    ),
+                                  ..._listaCompaneros.map((item) {
+                                    final companero =
+                                        Map<String, dynamic>.from(item as Map);
+                                    final estadoComp = companero['estado'];
+                                    final esInscrito = estadoComp ==
+                                            EstadoInscripcion.inscrito ||
+                                        estadoComp == 'inscrito';
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 5),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            esInscrito
+                                                ? Icons.check_circle
+                                                : Icons.star,
+                                            color: esInscrito
+                                                ? Colors.green
+                                                : Colors.amber,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            (companero['nombre'] ?? '')
+                                                .toString(),
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w500,
+                                              color: esInscrito
+                                                  ? Colors.green[800]
+                                                  : Colors.amber[800],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
                                 ],
                               ),
                             ),
-                            
                             const SizedBox(height: 30),
-
-                            // --- BOTONES DE INSCRIPCIÓN ---
                             if (_miInscripcion == null) ...[
                               ElevatedButton.icon(
-                                onPressed: () => _apuntarse(EstadoInscripcion.inscrito),
+                                onPressed: () =>
+                                    _apuntarse(EstadoInscripcion.inscrito),
                                 icon: const Icon(Icons.check_circle),
-                                label: Text(context.l10n.inscribirmeOficialmente),
+                                label:
+                                    Text(context.l10n.inscribirmeOficialmente),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Theme.of(context).colorScheme.surface,
+                                  backgroundColor: colorSuperficie,
                                   foregroundColor: Colors.green,
-                                  padding: const EdgeInsets.symmetric(vertical: 15),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 15),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10)),
+                                  textStyle: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                               const SizedBox(height: 10),
                               OutlinedButton.icon(
-                                onPressed: () => _apuntarse(EstadoInscripcion.interesado),
+                                onPressed: () =>
+                                    _apuntarse(EstadoInscripcion.interesado),
                                 icon: const Icon(Icons.star),
                                 label: Text(context.l10n.meInteresaNoOficial),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: colorTexto,
-                                  side: BorderSide(color: colorTexto, width: 2),
-                                  padding: const EdgeInsets.symmetric(vertical: 15),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                  side:
+                                      BorderSide(color: colorTexto, width: 2),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 15),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10)),
+                                  textStyle: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold),
                                 ),
                               ),
                             ] else ...[
                               Container(
                                 padding: const EdgeInsets.all(15),
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.surface,
+                                  color: colorSuperficie,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Row(
                                   children: [
                                     Icon(
-                                      _miInscripcion!.estado == EstadoInscripcion.inscrito ? Icons.check_circle : Icons.star, 
-                                      color: _miInscripcion!.estado == EstadoInscripcion.inscrito ? Colors.green : Colors.amber,
+                                      _miInscripcion!.estado ==
+                                              EstadoInscripcion.inscrito
+                                          ? Icons.check_circle
+                                          : Icons.star,
+                                      color: _miInscripcion!.estado ==
+                                              EstadoInscripcion.inscrito
+                                          ? Colors.green
+                                          : Colors.amber,
                                       size: 30,
                                     ),
                                     const SizedBox(width: 15),
                                     Expanded(
                                       child: Text(
-                                        _miInscripcion!.estado == EstadoInscripcion.inscrito ? context.l10n.estasInscritoOficialmente : context.l10n.marcadoComoInteresado,
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).colorScheme.onSurface),
+                                        _miInscripcion!.estado ==
+                                                EstadoInscripcion.inscrito
+                                            ? context.l10n
+                                                .estasInscritoOficialmente
+                                            : context
+                                                .l10n.marcadoComoInteresado,
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                            color: colorOnSurface),
                                       ),
                                     ),
                                   ],
@@ -322,16 +680,19 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                               const SizedBox(height: 15),
                               TextButton.icon(
                                 onPressed: _borrarInscripcion,
-                                icon: Icon(Icons.delete, color: isDark ? Colors.white70 : Colors.red),
-                                label: Text(context.l10n.cancelarInscripcionInteres, style: TextStyle(color: isDark ? Colors.white70 : Colors.red)),
+                                icon: Icon(Icons.delete,
+                                    color:
+                                        isDark ? Colors.white70 : Colors.red),
+                                label: Text(
+                                    context.l10n.cancelarInscripcionInteres,
+                                    style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white70
+                                            : Colors.red)),
                               ),
                             ],
-                            
                             const SizedBox(height: 30),
-
-                            // --- TABLÓN DE ANUNCIOS ---
-                            TablonAnuncios(carreraId: c.id), // <-- AÑADIDO
-
+                            TablonAnuncios(carreraId: c.id),
                             const SizedBox(height: 30),
                           ],
                         ),

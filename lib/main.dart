@@ -19,7 +19,8 @@ import 'services/notificacion_service.dart';
 // GESTOR GLOBAL DE IDIOMA Y TEMA
 // ==========================================
 class AppSettings {
-  static final ValueNotifier<Locale> localeNotifier = ValueNotifier(const Locale('es'));
+  static final ValueNotifier<Locale> localeNotifier =
+      ValueNotifier(const Locale('es'));
   static final ValueNotifier<bool> darkModeNotifier = ValueNotifier(false);
 
   static void setLocale(String languageCode) {
@@ -35,7 +36,7 @@ class AppSettings {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('es_ES', null);
+  await initializeDateFormatting();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -54,17 +55,13 @@ class MiAplicacion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Escuchamos los cambios de idioma
     return ValueListenableBuilder<Locale>(
       valueListenable: AppSettings.localeNotifier,
       builder: (context, currentLocale, _) {
-        // Escuchamos los cambios de modo oscuro
         return ValueListenableBuilder<bool>(
           valueListenable: AppSettings.darkModeNotifier,
           builder: (context, isDark, _) {
-            
-            // Sincronizamos los colores globales
-            Colores.isDarkMode = isDark; 
+            Colores.isDarkMode = isDark;
 
             return MaterialApp(
               debugShowCheckedModeBanner: false,
@@ -83,7 +80,7 @@ class MiAplicacion extends StatelessWidget {
                 Locale('pt'), // Portugués
                 Locale('en'), // Inglés
               ],
-              
+
               // --- CONFIGURACIÓN DEL TEMA (MODO OSCURO) ---
               themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
               theme: ThemeData(
@@ -99,7 +96,6 @@ class MiAplicacion extends StatelessWidget {
               home: StreamBuilder<User?>(
                 stream: FirebaseAuth.instance.authStateChanges(),
                 builder: (context, snapshot) {
-
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Scaffold(
                       body: Center(

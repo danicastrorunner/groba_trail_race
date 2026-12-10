@@ -1,5 +1,5 @@
 enum RolUsuario {
-  corredor,
+  usuario,
   administrador,
   superAdministrador,
 }

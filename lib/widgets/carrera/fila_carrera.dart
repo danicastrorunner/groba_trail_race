@@ -4,11 +4,11 @@ import 'package:intl/intl.dart';
 import '../../models/carrera.dart';
 import '../../config/colores.dart';
 import '../../screens/pantalla_detalle_carrera.dart';
-import '../../screens/pantalla_principal.dart'; //
+import '../../screens/pantalla_principal.dart';
 
 class FilaCarrera extends StatelessWidget {
   final Carrera carrera;
-  final String textoEstado; 
+  final String textoEstado;
   final Color colorEstado;
 
   const FilaCarrera({
@@ -20,11 +20,11 @@ class FilaCarrera extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fecha = DateFormat('dd MMM').format(carrera.fecha);
+    final locale = Localizations.localeOf(context).toString();
+    final fecha = DateFormat('dd MMM', locale).format(carrera.fecha);
 
     return InkWell(
       onTap: () async {
-        // 1. Navegamos y esperamos a que el usuario vuelva atrás
         final resultado = await Navigator.push(
           context,
           MaterialPageRoute(
@@ -32,12 +32,10 @@ class FilaCarrera extends StatelessWidget {
           ),
         );
 
-        // 2. Si el resultado es 'true' (hubo cambios), forzamos la recarga
         if (resultado == true && context.mounted) {
-          // Buscamos el estado de la pantalla principal y recargamos
-          // Como la pantalla principal está debajo en la pila, podemos acceder a ella así:
-          final principalState = context.findAncestorStateOfType<PantallaPrincipalState>();
-          principalState?.recargarDatos(); 
+          final principalState =
+              context.findAncestorStateOfType<PantallaPrincipalState>();
+          principalState?.recargarDatos();
         }
       },
       child: Padding(

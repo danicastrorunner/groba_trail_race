@@ -6,26 +6,21 @@ class StorageService {
   final String _cloudName = 'g9fiwmwk';
   final String _uploadPreset = 'groba_perfil_unsigned'; // El preset Unsigned
 
-  // Usamos 'late final' para poder inicializar con _cloudName sin error
   late final Cloudinary _cloudinary = Cloudinary.unsigned(
     cloudName: _cloudName,
   );
 
   // Sube la foto de perfil a Cloudinary y devuelve la URL pública
-  Future<String?> subirFotoPerfil(String usuarioId, File imagen) async {
+  Future<String?> subirFotoPerfil(String deportistaId, File imagen) async {
     try {
-      // En la v2.0.0, el método es upload.unsignedUpload
       final result = await _cloudinary.upload.unsignedUpload(
-        // El archivo se pasa como CloudinaryFileSource
         file: CloudinaryFileSource.path(imagen.path),
         uploadPreset: _uploadPreset,
-        folder: 'fotos_perfil', // Carpeta en Cloudinary
+        folder: 'fotos_perfil',
       );
 
-      // La respuesta ya es el objeto con la URL directamente
       return result.secureUrl;
     } catch (e) {
-      // La v2.0.0 lanza excepciones en caso de error
       print('Error al subir a Cloudinary: $e');
       return null;
     }
@@ -37,7 +32,7 @@ class StorageService {
       final result = await _cloudinary.upload.unsignedUpload(
         file: CloudinaryFileSource.path(imagen.path),
         uploadPreset: _uploadPreset,
-        folder: 'banners_carreras', // Carpeta en Cloudinary
+        folder: 'banners_carreras',
       );
 
       return result.secureUrl;

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../config/colores.dart';
-
 import '../models/noticia.dart';
-import '../models/usuario.dart';
-import '../enums/rol_usuario.dart';
+import '../services/deportista_service.dart';
 import '../services/noticia_service.dart';
 import '../widgets/comunes/esqueleto_app.dart';
 import '../utils/extensions.dart';
@@ -20,14 +17,15 @@ class PantallaNoticias extends StatefulWidget {
 
 class _PantallaNoticiasState extends State<PantallaNoticias> {
   final NoticiaService _noticiaService = NoticiaService();
-  
+  final DeportistaService _deportistaService = DeportistaService();
+
   final List<Noticia> _noticiasCargadas = [];
   DocumentSnapshot? _ultimoDocumento;
   bool _cargandoMas = false;
   bool _hayMasNoticias = true;
 
   bool _esAdmin = false;
-  String _nombreUsuario = "Admin";
+  String _nombreDeportista = "Admin";
 
   @override
   void initState() {
@@ -37,16 +35,12 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
   }
 
   Future<void> _comprobarPermisosYCargarNombre() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-      if (doc.exists) {
-        final usuario = Usuario.fromFirestore(doc);
-        setState(() {
-          _esAdmin = usuario.rol == RolUsuario.administrador || usuario.rol == RolUsuario.superAdministrador;
-          _nombreUsuario = "${usuario.nombre} ${usuario.apellidos}";
-        });
-      }
+    final deportista = await _deportistaService.obtenerActual();
+    if (deportista != null && mounted) {
+      setState(() {
+        _esAdmin = _deportistaService.tienePermisosAdmin(deportista);
+        _nombreDeportista = deportista.nombreCompleto;
+      });
     }
   }
 
@@ -85,27 +79,33 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
 
   // --- DIÁLOGO REUTILIZABLE PARA CREAR/EDITAR ---
   void _mostrarDialogoNoticia({Noticia? noticiaAEditar}) {
-    final tituloController = TextEditingController(text: noticiaAEditar?.titulo ?? '');
-    final contenidoController = TextEditingController(text: noticiaAEditar?.contenido ?? '');
+    final tituloController =
+        TextEditingController(text: noticiaAEditar?.titulo ?? '');
+    final contenidoController =
+        TextEditingController(text: noticiaAEditar?.contenido ?? '');
     final esEdicion = noticiaAEditar != null;
 
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text(esEdicion ? context.l10n.editarNoticia : context.l10n.nuevaNoticia),
+          title: Text(esEdicion
+              ? context.l10n.editarNoticia
+              : context.l10n.nuevaNoticia),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: tituloController,
-                decoration: InputDecoration(labelText: context.l10n.tituloNoticia),
+                decoration:
+                    InputDecoration(labelText: context.l10n.tituloNoticia),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: contenidoController,
                 maxLines: 4,
-                decoration: InputDecoration(labelText: context.l10n.contenidoNoticia),
+                decoration:
+                    InputDecoration(labelText: context.l10n.contenidoNoticia),
               ),
             ],
           ),
@@ -116,7 +116,8 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
             ),
             ElevatedButton(
               onPressed: () async {
-                if (tituloController.text.isEmpty || contenidoController.text.isEmpty) return;
+                if (tituloController.text.isEmpty ||
+                    contenidoController.text.isEmpty) return;
 
                 if (esEdicion) {
                   final noticiaActualizada = Noticia(
@@ -129,11 +130,11 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
                   await _noticiaService.actualizarNoticia(noticiaActualizada);
                 } else {
                   final nuevaNoticia = Noticia(
-                    id: '', 
+                    id: '',
                     titulo: tituloController.text,
                     contenido: contenidoController.text,
                     fechaPublicacion: DateTime.now(),
-                    autor: _nombreUsuario,
+                    autor: _nombreDeportista,
                   );
                   await _noticiaService.guardarNoticia(nuevaNoticia);
                 }
@@ -143,7 +144,8 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
                   _cargarPrimerasNoticias();
                 }
               },
-              child: Text(esEdicion ? context.l10n.guardar : context.l10n.publicar),
+              child:
+                  Text(esEdicion ? context.l10n.guardar : context.l10n.publicar),
             ),
           ],
         );
@@ -165,7 +167,8 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.eliminar, style: TextStyle(color: Colors.red)),
+            child: Text(context.l10n.eliminar,
+                style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -188,7 +191,7 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-             colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
+            colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
           ),
         ),
         child: SafeArea(
@@ -197,31 +200,45 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
               Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 10),
                     child: Row(
                       children: [
                         Builder(
                           builder: (context) {
                             return IconButton(
-                              icon: Icon(Icons.menu, color: isDark ? Colors.white : Colores.fondo, size: 32),
-                              onPressed: () => Scaffold.of(context).openDrawer(),
+                              icon: Icon(Icons.menu,
+                                  color: isDark ? Colors.white : Colores.fondo,
+                                  size: 32),
+                              onPressed: () =>
+                                  Scaffold.of(context).openDrawer(),
                             );
                           },
                         ),
-                        Text(context.l10n.noticias, style: TextStyle(color: isDark ? Colors.white : Colores.fondo, fontSize: 20, fontWeight: FontWeight.bold)),
+                        Text(context.l10n.noticias,
+                            style: TextStyle(
+                                color: isDark ? Colors.white : Colores.fondo,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ),
                   Expanded(
                     child: _noticiasCargadas.isEmpty && _cargandoMas
-                        ? Center(child: CircularProgressIndicator(color: isDark ? Colors.white : Colores.fondo))
+                        ? Center(
+                            child: CircularProgressIndicator(
+                                color: isDark ? Colors.white : Colores.fondo))
                         : _noticiasCargadas.isEmpty
                             ? Center(
                                 child: Padding(
                                   padding: const EdgeInsets.all(20),
                                   child: Text(
                                     context.l10n.noHayNoticias,
-                                    style: TextStyle(color: isDark ? Colors.white : Colores.fondo, fontSize: 16),
+                                    style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white
+                                            : Colores.fondo,
+                                        fontSize: 16),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -232,16 +249,26 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
                                 itemBuilder: (context, index) {
                                   if (index == _noticiasCargadas.length) {
                                     if (_cargandoMas) {
-                                      return Center(child: Padding(
+                                      return Center(
+                                          child: Padding(
                                         padding: const EdgeInsets.all(20),
-                                        child: CircularProgressIndicator(color: isDark ? Colors.white : Colores.fondo),
+                                        child: CircularProgressIndicator(
+                                            color: isDark
+                                                ? Colors.white
+                                                : Colores.fondo),
                                       ));
                                     }
                                     if (_hayMasNoticias) {
                                       return Center(
                                         child: TextButton(
                                           onPressed: _cargarMasNoticias,
-                                          child: Text(context.l10n.cargarMasNoticias, style: TextStyle(color: isDark ? Colors.white : Colores.fondo, fontWeight: FontWeight.bold)),
+                                          child: Text(
+                                              context.l10n.cargarMasNoticias,
+                                              style: TextStyle(
+                                                  color: isDark
+                                                      ? Colors.white
+                                                      : Colores.fondo,
+                                                  fontWeight: FontWeight.bold)),
                                         ),
                                       );
                                     }
@@ -252,8 +279,10 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
                                   return _TarjetaNoticia(
                                     noticia: noticia,
                                     esAdmin: _esAdmin,
-                                    onEditar: () => _mostrarDialogoNoticia(noticiaAEditar: noticia),
-                                    onEliminar: () => _confirmarEliminarNoticia(noticia),
+                                    onEditar: () => _mostrarDialogoNoticia(
+                                        noticiaAEditar: noticia),
+                                    onEliminar: () =>
+                                        _confirmarEliminarNoticia(noticia),
                                   );
                                 },
                               ),
@@ -266,10 +295,15 @@ class _PantallaNoticiasState extends State<PantallaNoticias> {
                   right: 20,
                   child: FloatingActionButton.extended(
                     backgroundColor: isDark ? Colors.white : Colores.fondo,
-                    foregroundColor: isDark ? Colors.black : Colores.principal,
+                    foregroundColor:
+                        isDark ? Colors.black : Colores.principal,
                     onPressed: () => _mostrarDialogoNoticia(),
-                    icon: Icon(Icons.add, color: isDark ? Colors.black : Colores.principal),
-                    label: Text(context.l10n.nuevaNoticia, style: TextStyle(color: isDark ? Colors.black : Colores.principal, fontWeight: FontWeight.bold)),
+                    icon: Icon(Icons.add,
+                        color: isDark ? Colors.black : Colores.principal),
+                    label: Text(context.l10n.nuevaNoticia,
+                        style: TextStyle(
+                            color: isDark ? Colors.black : Colores.principal,
+                            fontWeight: FontWeight.bold)),
                   ),
                 ),
             ],
@@ -298,7 +332,6 @@ class _TarjetaNoticia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final fechaUtc = noticia.fechaPublicacion.toUtc();
     final dia = fechaUtc.day.toString().padLeft(2, '0');
     final mes = fechaUtc.month.toString().padLeft(2, '0');
@@ -319,19 +352,30 @@ class _TarjetaNoticia extends StatelessWidget {
                 Expanded(
                   child: Text(
                     noticia.titulo,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface),
+                    style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface),
                   ),
                 ),
                 if (esAdmin)
                   PopupMenuButton<String>(
-                    icon: Icon(Icons.more_vert, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                    icon: Icon(Icons.more_vert,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withOpacity(0.5)),
                     onSelected: (value) {
                       if (value == 'editar') onEditar();
                       if (value == 'eliminar') onEliminar();
                     },
                     itemBuilder: (BuildContext context) => [
-                      PopupMenuItem(value: 'editar', child: Text(context.l10n.editar)),
-                      PopupMenuItem(value: 'eliminar', child: Text(context.l10n.eliminar, style: const TextStyle(color: Colors.red))),
+                      PopupMenuItem(
+                          value: 'editar', child: Text(context.l10n.editar)),
+                      PopupMenuItem(
+                          value: 'eliminar',
+                          child: Text(context.l10n.eliminar,
+                              style: const TextStyle(color: Colors.red))),
                     ],
                   ),
               ],
@@ -339,19 +383,39 @@ class _TarjetaNoticia extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                Icon(Icons.calendar_today, size: 14, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
+                Icon(Icons.calendar_today,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.6)),
                 const SizedBox(width: 5),
-                Text(fechaFormateada, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), fontSize: 12)),
+                Text(fechaFormateada,
+                    style: TextStyle(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withOpacity(0.6),
+                        fontSize: 12)),
                 const SizedBox(width: 15),
-                Icon(Icons.person, size: 14, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
+                Icon(Icons.person,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.6)),
                 const SizedBox(width: 5),
-                Text(noticia.autor, style: TextStyle(color: Colores.principal, fontSize: 12)),
+                Text(noticia.autor,
+                    style: TextStyle(color: Colores.principal, fontSize: 12)),
               ],
             ),
             const Divider(height: 30),
             Text(
               noticia.contenido,
-              style: TextStyle(fontSize: 15, height: 1.5, color: Theme.of(context).colorScheme.onSurface),
+              style: TextStyle(
+                  fontSize: 15,
+                  height: 1.5,
+                  color: Theme.of(context).colorScheme.onSurface),
             ),
           ],
         ),

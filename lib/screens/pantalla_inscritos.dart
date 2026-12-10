@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/carrera.dart';
-import '../models/inscripcion.dart';
 import '../enums/estado_inscripcion.dart';
 import '../services/inscripcion_service.dart';
 import '../config/colores.dart';
@@ -23,7 +22,7 @@ class PantallaInscritos extends StatefulWidget {
 class _PantallaInscritosState extends State<PantallaInscritos> {
   final InscripcionService _inscripcionService = InscripcionService();
 
-  final List<Map<String, dynamic>> _inscripcionesCargadas = [];
+  final List _inscripcionesCargadas = [];
   DocumentSnapshot? _ultimoDocumento;
   bool _cargandoMas = false;
   bool _hayMasInscripciones = true;
@@ -31,7 +30,7 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
   String _filtroCompeticion = "";
   String _filtroGeografia = "";
   String _filtroDistancia = "";
-  
+
   String _filtroBusqueda = "";
 
   @override
@@ -40,7 +39,12 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
     _cargarPrimerasInscripciones();
   }
 
-  Future<void> _cargarPrimerasInscripciones() async {
+  DateTime _finDiaActual() {
+    final ahora = DateTime.now();
+    return DateTime(ahora.year, ahora.month, ahora.day, 23, 59, 59);
+  }
+
+  Future _cargarPrimerasInscripciones() async {
     setState(() {
       _inscripcionesCargadas.clear();
       _ultimoDocumento = null;
@@ -49,31 +53,55 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
     await _cargarMasInscripciones();
   }
 
-  Future<void> _cargarMasInscripciones() async {
+  Future _cargarMasInscripciones() async {
     if (_cargandoMas || !_hayMasInscripciones) return;
 
     setState(() => _cargandoMas = true);
 
-    final resultado = await _inscripcionService.obtenerInscritosPaginados(
-      limite: 10,
-      ultimoDocumento: _ultimoDocumento,
-    );
+    try {
+      final resultado = await _inscripcionService.obtenerInscritosPaginados(
+        limite: 10,
+        ultimoDocumento: _ultimoDocumento,
+      );
 
-    final nuevasInscripciones = resultado['inscripcionesConCarrera'] as List<Map<String, dynamic>>;
-    final nuevoUltimoDoc = resultado['ultimoDocumento'] as DocumentSnapshot?;
+      final resMap = resultado as Map?;
+      final nuevasInscripciones =
+          (resMap?['inscripcionesConCarrera'] as List?) ?? [];
+      final nuevoUltimoDoc = resMap?['ultimoDocumento'] as DocumentSnapshot?;
+      final hayMas = (resMap?['hayMas'] as bool?) ?? false;
 
-    setState(() {
-      if (nuevasInscripciones.isNotEmpty) {
-        _inscripcionesCargadas.addAll(nuevasInscripciones);
-        _ultimoDocumento = nuevoUltimoDoc;
-      } else {
+      final idsExistentes = _inscripcionesCargadas
+          .map((e) => ((e as Map)['carrera'] as Carrera).id)
+          .toSet();
+
+      final finHoy = _finDiaActual();
+
+      final sinDuplicar = nuevasInscripciones.where((raw) {
+        final carrera = ((raw as Map)['carrera'] as Carrera);
+        return carrera.fecha.isAfter(finHoy) &&
+            !idsExistentes.contains(carrera.id);
+      }).toList();
+
+      if (!mounted) return;
+      setState(() {
+        _inscripcionesCargadas.addAll(sinDuplicar);
+        if (nuevoUltimoDoc != null) {
+          _ultimoDocumento = nuevoUltimoDoc;
+        }
+        _hayMasInscripciones = hayMas;
+        _cargandoMas = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
         _hayMasInscripciones = false;
-      }
-      _cargandoMas = false;
-    });
+        _cargandoMas = false;
+      });
+    }
   }
 
-  Widget _desplegableFiltro(String label, String valorActual, List<String> opciones, ValueChanged<String?> onChanged) {
+  Widget _desplegableFiltro(String label, String valorActual,
+      List opciones, ValueChanged onChanged) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorLabel = isDark ? Colors.pinkAccent : Colores.principal;
 
@@ -83,21 +111,27 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: DropdownButtonFormField<String>(
+      child: DropdownButtonFormField(
         value: valorActual,
         isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(color: colorLabel, fontSize: 12, fontWeight: FontWeight.bold),
+          labelStyle: TextStyle(
+              color: colorLabel, fontSize: 12, fontWeight: FontWeight.bold),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
         ),
         icon: Icon(Icons.arrow_drop_down, color: colorLabel),
         dropdownColor: Theme.of(context).colorScheme.surface,
         items: opciones.map((opcion) {
-          return DropdownMenuItem<String>(
-            value: opcion,
-            child: Text(opcion, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13), overflow: TextOverflow.ellipsis),
+          final texto = opcion.toString();
+          return DropdownMenuItem(
+            value: texto,
+            child: Text(texto,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontSize: 13),
+                overflow: TextOverflow.ellipsis),
           );
         }).toList(),
         onChanged: onChanged,
@@ -109,6 +143,7 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
+    final finHoy = _finDiaActual();
 
     if (_filtroCompeticion.isEmpty) {
       _filtroCompeticion = context.l10n.filtroTodas;
@@ -116,55 +151,101 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
       _filtroDistancia = context.l10n.filtroTodas;
     }
 
-    final inscripcionesFiltradas = _inscripcionesCargadas.where((item) {
+    final inscripcionesFiltradas = _inscripcionesCargadas.where((rawItem) {
+      final item = rawItem as Map;
       final carrera = item['carrera'] as Carrera;
+
+      if (!carrera.fecha.isAfter(finHoy)) return false;
 
       final nombre = carrera.nombre.toLowerCase();
       final localidad = carrera.localidad.toLowerCase();
       final provincia = carrera.provincia.toLowerCase();
-      final coincideTexto = nombre.contains(_filtroBusqueda) || 
-                            localidad.contains(_filtroBusqueda) || 
-                            provincia.contains(_filtroBusqueda);
+      final coincideTexto = nombre.contains(_filtroBusqueda) ||
+          localidad.contains(_filtroBusqueda) ||
+          provincia.contains(_filtroBusqueda);
 
       if (!coincideTexto) return false;
 
       bool cumpleCompeticion = true;
-      if (_filtroCompeticion == context.l10n.filtroItra) cumpleCompeticion = carrera.itra;
-      if (_filtroCompeticion == context.l10n.filtroUtmb) cumpleCompeticion = carrera.utmb;
-      if (_filtroCompeticion == context.l10n.filtroGallegaTrail) cumpleCompeticion = carrera.campeonatoGalicia;
-      if (_filtroCompeticion == context.l10n.filtroGallegaMontana) cumpleCompeticion = carrera.campeonatoGaliciaMontana;
-      if (_filtroCompeticion == context.l10n.filtroEspanaTrail) cumpleCompeticion = carrera.campeonatoEspana;
-      if (_filtroCompeticion == context.l10n.filtroEspanaMontana) cumpleCompeticion = carrera.campeonatoEspanaMontana;
+      if (_filtroCompeticion == context.l10n.filtroItra) {
+        cumpleCompeticion = carrera.itra;
+      }
+      if (_filtroCompeticion == context.l10n.filtroUtmb) {
+        cumpleCompeticion = carrera.utmb;
+      }
+      if (_filtroCompeticion == context.l10n.filtroGallegaTrail) {
+        cumpleCompeticion = carrera.campeonatoGalicia;
+      }
+      if (_filtroCompeticion == context.l10n.filtroGallegaMontana) {
+        cumpleCompeticion = carrera.campeonatoGaliciaMontana;
+      }
+      if (_filtroCompeticion == context.l10n.filtroEspanaTrail) {
+        cumpleCompeticion = carrera.campeonatoEspana;
+      }
+      if (_filtroCompeticion == context.l10n.filtroEspanaMontana) {
+        cumpleCompeticion = carrera.campeonatoEspanaMontana;
+      }
 
       bool cumpleGeografia = true;
-      if (_filtroGeografia == context.l10n.filtroPontevedra) cumpleGeografia = carrera.provincia == 'Pontevedra';
-      if (_filtroGeografia == context.l10n.filtroACoruna) cumpleGeografia = carrera.provincia == 'A Coruña';
-      if (_filtroGeografia == context.l10n.filtroOurense) cumpleGeografia = carrera.provincia == 'Ourense';
-      if (_filtroGeografia == context.l10n.filtroLugo) cumpleGeografia = carrera.provincia == 'Lugo';
-      if (_filtroGeografia == context.l10n.filtroRestoEspana) {
-        cumpleGeografia = carrera.pais == 'España' && 
-                          carrera.provincia != 'Pontevedra' && 
-                          carrera.provincia != 'A Coruña' && 
-                          carrera.provincia != 'Ourense' && 
-                          carrera.provincia != 'Lugo';
+      if (_filtroGeografia == context.l10n.filtroPontevedra) {
+        cumpleGeografia = carrera.provincia == 'Pontevedra';
       }
-      if (_filtroGeografia == context.l10n.filtroPortugal) cumpleGeografia = carrera.pais == 'Portugal';
-      if (_filtroGeografia == context.l10n.filtroExtranjero) cumpleGeografia = carrera.pais != 'España' && carrera.pais != 'Portugal';
+      if (_filtroGeografia == context.l10n.filtroACoruna) {
+        cumpleGeografia = carrera.provincia == 'A Coruña';
+      }
+      if (_filtroGeografia == context.l10n.filtroOurense) {
+        cumpleGeografia = carrera.provincia == 'Ourense';
+      }
+      if (_filtroGeografia == context.l10n.filtroLugo) {
+        cumpleGeografia = carrera.provincia == 'Lugo';
+      }
+      if (_filtroGeografia == context.l10n.filtroRestoEspana) {
+        cumpleGeografia = carrera.pais == 'España' &&
+            carrera.provincia != 'Pontevedra' &&
+            carrera.provincia != 'A Coruña' &&
+            carrera.provincia != 'Ourense' &&
+            carrera.provincia != 'Lugo';
+      }
+      if (_filtroGeografia == context.l10n.filtroPortugal) {
+        cumpleGeografia = carrera.pais == 'Portugal';
+      }
+      if (_filtroGeografia == context.l10n.filtroExtranjero) {
+        cumpleGeografia =
+            carrera.pais != 'España' && carrera.pais != 'Portugal';
+      }
 
       bool cumpleDistancia = true;
-      if (_filtroDistancia != context.l10n.filtroTodas && carrera.modalidades.isNotEmpty) {
+      if (_filtroDistancia != context.l10n.filtroTodas &&
+          carrera.modalidades.isNotEmpty) {
         cumpleDistancia = carrera.modalidades.any((mod) {
-          if (_filtroDistancia == context.l10n.filtroKilometroVertical) return mod.kilometros <= 6;
-          if (_filtroDistancia == context.l10n.filtroTrailCorto) return mod.kilometros >= 8 && mod.kilometros <= 20;
-          if (_filtroDistancia == context.l10n.filtroTrailMedio) return mod.kilometros >= 21 && mod.kilometros <= 30;
-          if (_filtroDistancia == context.l10n.filtroMaratonMontana) return mod.kilometros >= 36 && mod.kilometros <= 45;
-          if (_filtroDistancia == context.l10n.filtroTrailLargo) return mod.kilometros >= 45 && mod.kilometros <= 70;
-          if (_filtroDistancia == context.l10n.filtroUltraMedium) return mod.kilometros >= 42 && mod.kilometros <= 69;
-          if (_filtroDistancia == context.l10n.filtroUltraLong) return mod.kilometros >= 70 && mod.kilometros <= 99;
-          if (_filtroDistancia == context.l10n.filtroUltraXL) return mod.kilometros >= 100;
+          if (_filtroDistancia == context.l10n.filtroKilometroVertical) {
+            return mod.kilometros <= 6;
+          }
+          if (_filtroDistancia == context.l10n.filtroTrailCorto) {
+            return mod.kilometros >= 8 && mod.kilometros <= 20;
+          }
+          if (_filtroDistancia == context.l10n.filtroTrailMedio) {
+            return mod.kilometros >= 21 && mod.kilometros <= 30;
+          }
+          if (_filtroDistancia == context.l10n.filtroMaratonMontana) {
+            return mod.kilometros >= 36 && mod.kilometros <= 45;
+          }
+          if (_filtroDistancia == context.l10n.filtroTrailLargo) {
+            return mod.kilometros >= 45 && mod.kilometros <= 70;
+          }
+          if (_filtroDistancia == context.l10n.filtroUltraMedium) {
+            return mod.kilometros >= 42 && mod.kilometros <= 69;
+          }
+          if (_filtroDistancia == context.l10n.filtroUltraLong) {
+            return mod.kilometros >= 70 && mod.kilometros <= 99;
+          }
+          if (_filtroDistancia == context.l10n.filtroUltraXL) {
+            return mod.kilometros >= 100;
+          }
           return true;
         });
-      } else if (_filtroDistancia != context.l10n.filtroTodas && carrera.modalidades.isEmpty) {
+      } else if (_filtroDistancia != context.l10n.filtroTodas &&
+          carrera.modalidades.isEmpty) {
         cumpleDistancia = false;
       }
 
@@ -178,14 +259,15 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-             colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
+            colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
           ),
         ),
         child: SafeArea(
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
                   children: [
                     Builder(
@@ -197,15 +279,18 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
                       },
                     ),
                     Text(
-                      context.l10n.carrerasInscritos, 
-                      style: TextStyle(color: colorTexto, fontSize: 20, fontWeight: FontWeight.bold),
+                      context.l10n.carrerasInscritos,
+                      style: TextStyle(
+                          color: colorTexto,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
               ),
-
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
                 child: TextField(
                   style: TextStyle(color: colorTexto),
                   decoration: InputDecoration(
@@ -213,7 +298,8 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
                     hintStyle: TextStyle(color: colorTexto.withOpacity(0.6)),
                     prefixIcon: Icon(Icons.search, color: colorTexto),
                     enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+                      borderSide:
+                          BorderSide(color: colorTexto.withOpacity(0.5)),
                     ),
                     focusedBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: colorTexto, width: 2),
@@ -226,13 +312,11 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
                   },
                 ),
               ),
-
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 5),
                 child: LeyendaColores(),
               ),
               const SizedBox(height: 10),
-
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -241,35 +325,61 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
                       children: [
                         Expanded(
                           child: _desplegableFiltro(
-                            context.l10n.filtroCompeticion, 
-                            _filtroCompeticion, 
-                            [context.l10n.filtroTodas, context.l10n.filtroItra, context.l10n.filtroUtmb, context.l10n.filtroGallegaTrail, context.l10n.filtroGallegaMontana, context.l10n.filtroEspanaTrail, context.l10n.filtroEspanaMontana], 
-                            (valor) => setState(() => _filtroCompeticion = valor!)
-                          ),
+                              context.l10n.filtroCompeticion,
+                              _filtroCompeticion,
+                              [
+                                context.l10n.filtroTodas,
+                                context.l10n.filtroItra,
+                                context.l10n.filtroUtmb,
+                                context.l10n.filtroGallegaTrail,
+                                context.l10n.filtroGallegaMontana,
+                                context.l10n.filtroEspanaTrail,
+                                context.l10n.filtroEspanaMontana
+                              ],
+                              (valor) => setState(() =>
+                                  _filtroCompeticion = valor.toString())),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: _desplegableFiltro(
-                            context.l10n.filtroGeografia, 
-                            _filtroGeografia, 
-                            [context.l10n.filtroTodas, context.l10n.filtroPontevedra, context.l10n.filtroACoruna, context.l10n.filtroOurense, context.l10n.filtroLugo, context.l10n.filtroRestoEspana, context.l10n.filtroPortugal, context.l10n.filtroExtranjero], 
-                            (valor) => setState(() => _filtroGeografia = valor!)
-                          ),
+                              context.l10n.filtroGeografia,
+                              _filtroGeografia,
+                              [
+                                context.l10n.filtroTodas,
+                                context.l10n.filtroPontevedra,
+                                context.l10n.filtroACoruna,
+                                context.l10n.filtroOurense,
+                                context.l10n.filtroLugo,
+                                context.l10n.filtroRestoEspana,
+                                context.l10n.filtroPortugal,
+                                context.l10n.filtroExtranjero
+                              ],
+                              (valor) => setState(
+                                  () => _filtroGeografia = valor.toString())),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     _desplegableFiltro(
-                      context.l10n.filtroDistancia, 
-                      _filtroDistancia, 
-                      [context.l10n.filtroTodas, context.l10n.filtroKilometroVertical, context.l10n.filtroTrailCorto, context.l10n.filtroTrailMedio, context.l10n.filtroMaratonMontana, context.l10n.filtroTrailLargo, context.l10n.filtroUltraMedium, context.l10n.filtroUltraLong, context.l10n.filtroUltraXL], 
-                      (valor) => setState(() => _filtroDistancia = valor!)
-                    ),
+                        context.l10n.filtroDistancia,
+                        _filtroDistancia,
+                        [
+                          context.l10n.filtroTodas,
+                          context.l10n.filtroKilometroVertical,
+                          context.l10n.filtroTrailCorto,
+                          context.l10n.filtroTrailMedio,
+                          context.l10n.filtroMaratonMontana,
+                          context.l10n.filtroTrailLargo,
+                          context.l10n.filtroUltraMedium,
+                          context.l10n.filtroUltraLong,
+                          context.l10n.filtroUltraXL
+                        ],
+                        (valor) => setState(
+                            () => _filtroDistancia = valor.toString())),
                   ],
                 ),
               ),
               const SizedBox(height: 15),
-
               Expanded(
                 child: _inscripcionesCargadas.isEmpty && _cargandoMas
                     ? Center(child: CircularProgressIndicator(color: colorTexto))
@@ -279,20 +389,24 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
                               padding: const EdgeInsets.all(20),
                               child: Text(
                                 context.l10n.noCarrerasFiltros,
-                                style: TextStyle(color: colorTexto, fontSize: 16),
+                                style: TextStyle(
+                                    color: colorTexto, fontSize: 16),
                                 textAlign: TextAlign.center,
                               ),
                             ),
                           )
                         : ListView.builder(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 10),
                             itemCount: inscripcionesFiltradas.length + 1,
                             itemBuilder: (context, index) {
                               if (index == inscripcionesFiltradas.length) {
                                 if (_cargandoMas) {
-                                  return Center(child: Padding(
+                                  return Center(
+                                      child: Padding(
                                     padding: const EdgeInsets.all(20),
-                                    child: CircularProgressIndicator(color: colorTexto),
+                                    child: CircularProgressIndicator(
+                                        color: colorTexto),
                                   ));
                                 }
                                 if (_hayMasInscripciones) {
@@ -301,7 +415,25 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
                                       onPressed: _cargarMasInscripciones,
                                       child: Text(
                                         context.l10n.cargarMasCarreras,
-                                        style: TextStyle(color: colorTexto, fontSize: 16, fontWeight: FontWeight.bold),
+                                        style: TextStyle(
+                                            color: colorTexto,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                if (_inscripcionesCargadas.isNotEmpty) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 16),
+                                    child: Center(
+                                      child: Text(
+                                        "No hay más carreras para mostrar",
+                                        style: TextStyle(
+                                          color: colorTexto.withOpacity(0.75),
+                                          fontSize: 14,
+                                        ),
                                       ),
                                     ),
                                   );
@@ -309,10 +441,12 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
                                 return const SizedBox.shrink();
                               }
 
-                              final item = inscripcionesFiltradas[index];
+                              final item = inscripcionesFiltradas[index] as Map;
                               final carrera = item['carrera'] as Carrera;
 
-                              return _TarjetaInscrito(carrera: carrera, inscripcionService: _inscripcionService);
+                              return _TarjetaInscrito(
+                                  carrera: carrera,
+                                  inscripcionService: _inscripcionService);
                             },
                           ),
               ),
@@ -328,47 +462,64 @@ class _TarjetaInscrito extends StatelessWidget {
   final Carrera carrera;
   final InscripcionService inscripcionService;
 
-  const _TarjetaInscrito({required this.carrera, required this.inscripcionService});
+  const _TarjetaInscrito(
+      {required this.carrera, required this.inscripcionService});
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Map<String, dynamic>>>(
+    return FutureBuilder(
       future: inscripcionService.obtenerNombresInscritos(carrera.id),
       builder: (context, companerosSnapshot) {
-        final companeros = companerosSnapshot.data ?? [];
+        final rawCompaneros = (companerosSnapshot.data as List?) ?? [];
+        final companeros =
+            rawCompaneros.map((item) => Map.from(item as Map)).toList();
 
         return Card(
           color: Theme.of(context).colorScheme.surface,
           margin: const EdgeInsets.only(bottom: 15),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => PantallaDetalleCarrera(carrera: carrera)),
+                MaterialPageRoute(
+                    builder: (context) =>
+                        PantallaDetalleCarrera(carrera: carrera)),
               );
             },
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  height: 120,
+                  height: 160,
                   width: double.infinity,
+                  padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.06),
                     border: Border(
                       top: BorderSide(
-                        color: ColorProvincia.obtenerColor(carrera.provincia, carrera.pais),
+                        color: ColorProvincia.obtenerColor(
+                            carrera.provincia, carrera.pais),
                         width: 8,
                       ),
                     ),
                   ),
-                  child: carrera.bannerUrl != null && carrera.bannerUrl!.isNotEmpty
-                      ? Image.network(carrera.bannerUrl!, fit: BoxFit.cover)
-                      : Center(child: Icon(Icons.terrain, size: 50, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5))),
+                  child: carrera.bannerUrl != null &&
+                          carrera.bannerUrl!.isNotEmpty
+                      ? Image.network(carrera.bannerUrl!, fit: BoxFit.contain)
+                      : Center(
+                          child: Icon(Icons.terrain,
+                              size: 50,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.5))),
                 ),
-                
                 Padding(
                   padding: const EdgeInsets.all(15),
                   child: Column(
@@ -376,42 +527,63 @@ class _TarjetaInscrito extends StatelessWidget {
                     children: [
                       Text(
                         carrera.nombre,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface),
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.onSurface),
                       ),
                       const SizedBox(height: 5),
                       Text(
                         "${carrera.fecha.day}/${carrera.fecha.month}/${carrera.fecha.year} · ${carrera.localidad}",
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7), fontSize: 14),
+                        style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withOpacity(0.7),
+                            fontSize: 14),
                       ),
-                      
                       CircuitosCarrera(carrera: carrera),
-                      
                       const SizedBox(height: 15),
-                      
-                      Text(context.l10n.apuntados, style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
+                      Text(context.l10n.apuntados,
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface)),
                       const SizedBox(height: 5),
                       if (companeros.isEmpty)
-                        Text(context.l10n.nadieApuntado, style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
-                      ...companeros.map((c) => Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Row(
-                          children: [
-                            Icon(
-                              c['estado'] == EstadoInscripcion.inscrito ? Icons.check_circle : Icons.star,
-                              color: c['estado'] == EstadoInscripcion.inscrito ? Colors.green : Colors.amber,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              c['nombre'],
-                              style: TextStyle(
-                                color: c['estado'] == EstadoInscripcion.inscrito ? Colors.green[800] : Colors.amber[800],
-                                fontWeight: FontWeight.w500,
+                        Text(context.l10n.nadieApuntado,
+                            style: TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.7))),
+                      ...companeros.map((c) {
+                        final estadoComp = c['estado'];
+                        final esInscrito =
+                            estadoComp == EstadoInscripcion.inscrito ||
+                                estadoComp == 'inscrito';
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            children: [
+                              Icon(
+                                esInscrito ? Icons.check_circle : Icons.star,
+                                color: esInscrito ? Colors.green : Colors.amber,
+                                size: 18,
                               ),
-                            ),
-                          ],
-                        ),
-                      )),
+                              const SizedBox(width: 8),
+                              Text(
+                                (c['nombre'] ?? '').toString(),
+                                style: TextStyle(
+                                  color: esInscrito
+                                      ? Colors.green[800]
+                                      : Colors.amber[800],
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ),

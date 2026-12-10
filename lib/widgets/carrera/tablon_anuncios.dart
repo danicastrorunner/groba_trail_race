@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../config/colores.dart';
 import '../../models/mensaje.dart';
-import '../../models/usuario.dart';
-import '../../enums/rol_usuario.dart';
+import '../../models/deportista.dart';
 import '../../services/mensaje_service.dart';
+import '../../services/deportista_service.dart';
 import '../../utils/extensions.dart';
 
 class TablonAnuncios extends StatefulWidget {
@@ -20,40 +19,41 @@ class TablonAnuncios extends StatefulWidget {
 
 class _TablonAnunciosState extends State<TablonAnuncios> {
   final MensajeService _mensajeService = MensajeService();
+  final DeportistaService _deportistaService = DeportistaService();
   final TextEditingController _mensajeController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
-  
+
   bool _enviando = false;
-  Usuario? _usuarioActual;
+  Deportista? _deportistaActual;
   bool _esAdmin = false;
 
   @override
   void initState() {
     super.initState();
-    _cargarUsuarioActual();
+    _cargarDeportistaActual();
   }
 
-  Future<void> _cargarUsuarioActual() async {
+  Future<void> _cargarDeportistaActual() async {
     final user = FirebaseAuth.instance.currentUser;
-    print("DEBUG TABLON: Usuario actual: ${user?.uid}");
+    print("DEBUG TABLON: deportista actual: ${user?.uid}");
     if (user != null) {
-      final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
-      print("DEBUG TABLON: Doc existe: ${doc.exists}");
-      if (doc.exists) {
-        final usuario = Usuario.fromFirestore(doc);
+      final deportista = await _deportistaService.obtenerPorId(user.uid);
+      print("DEBUG TABLON: Deportista encontrado: ${deportista != null}");
+      if (deportista != null && mounted) {
         setState(() {
-          _usuarioActual = usuario;
-          _esAdmin = usuario.rol == RolUsuario.administrador || usuario.rol == RolUsuario.superAdministrador;
+          _deportistaActual = deportista;
+          _esAdmin = _deportistaService.tienePermisosAdmin(deportista);
         });
-        print("DEBUG TABLON: Usuario cargado: ${usuario.nombre} ${usuario.apellidos}, esAdmin: $_esAdmin");
+        print(
+            "DEBUG TABLON: Deportista cargado: ${deportista.nombreCompleto}, esAdmin: $_esAdmin");
       }
     }
   }
 
   Future<void> _enviarMensaje() async {
     print("DEBUG TABLON: Intentando enviar mensaje...");
-    if (_mensajeController.text.trim().isEmpty || _usuarioActual == null) {
-      print("DEBUG TABLON: Mensaje vacío o usuario nulo");
+    if (_mensajeController.text.trim().isEmpty || _deportistaActual == null) {
+      print("DEBUG TABLON: Mensaje vacío o deportista nulo");
       return;
     }
 
@@ -61,8 +61,8 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
 
     final mensaje = Mensaje(
       id: '',
-      autorId: _usuarioActual!.id,
-      autorNombre: "${_usuarioActual!.nombre} ${_usuarioActual!.apellidos}",
+      autorId: _deportistaActual!.id,
+      autorNombre: _deportistaActual!.nombreCompleto,
       texto: _mensajeController.text.trim(),
       fecha: DateTime.now(),
     );
@@ -87,10 +87,13 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
         title: Text(context.l10n.eliminarNoticia),
         content: Text(context.l10n.confirmarBorrarMensaje),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancelar)),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.cancelar)),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.eliminar, style: const TextStyle(color: Colors.red)),
+            child: Text(context.l10n.eliminar,
+                style: const TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -111,7 +114,8 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
       children: [
         Text(
           context.l10n.comentariosCarrera,
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: colorTexto),
+          style: TextStyle(
+              fontSize: 18, fontWeight: FontWeight.bold, color: colorTexto),
         ),
         const SizedBox(height: 10),
 
@@ -131,10 +135,18 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
                 decoration: InputDecoration(
                   hintText: context.l10n.escribeMensaje,
-                  hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                  hintStyle: TextStyle(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withOpacity(0.5)),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.all(15),
-                  counterStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5)),
+                  counterStyle: TextStyle(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withOpacity(0.5)),
                 ),
                 onChanged: (value) {
                   setState(() {});
@@ -149,10 +161,15 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colores.principal,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
-                    icon: _enviando 
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) 
+                    icon: _enviando
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                color: Colors.white, strokeWidth: 2))
                         : const Icon(Icons.send, size: 18),
                     label: Text(context.l10n.publicar),
                   ),
@@ -169,7 +186,8 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
           stream: _mensajeService.obtenerMensajes(widget.carreraId),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return Center(child: CircularProgressIndicator(color: colorTexto));
+              return Center(
+                  child: CircularProgressIndicator(color: colorTexto));
             }
 
             // --- MANEJO DE ERRORES ---
@@ -183,12 +201,14 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                     const SizedBox(height: 10),
                     Text(
                       context.l10n.errorCargarComentarios,
-                      style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          color: colorTexto, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       "${snapshot.error}",
-                      style: TextStyle(color: colorTexto.withOpacity(0.7), fontSize: 12),
+                      style: TextStyle(
+                          color: colorTexto.withOpacity(0.7), fontSize: 12),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -218,7 +238,7 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                 itemCount: mensajes.length,
                 itemBuilder: (context, index) {
                   final mensaje = mensajes[index];
-                  final esAutor = _usuarioActual?.id == mensaje.autorId;
+                  final esAutor = _deportistaActual?.id == mensaje.autorId;
                   final puedeBorrar = esAutor || _esAdmin;
 
                   return Container(
@@ -238,7 +258,8 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                                 mensaje.autorNombre,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Theme.of(context).colorScheme.onSurface,
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
                             ),
@@ -246,13 +267,17 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                               "${mensaje.fecha.day}/${mensaje.fecha.month}/${mensaje.fecha.year} ${mensaje.fecha.hour}:${mensaje.fecha.minute.toString().padLeft(2, '0')}",
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withOpacity(0.5),
                               ),
                             ),
                             if (puedeBorrar)
                               IconButton(
                                 onPressed: () => _borrarMensaje(mensaje.id),
-                                icon: const Icon(Icons.delete, color: Colors.red, size: 18),
+                                icon: const Icon(Icons.delete,
+                                    color: Colors.red, size: 18),
                                 tooltip: context.l10n.eliminar,
                               ),
                           ],
@@ -260,7 +285,8 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                         const SizedBox(height: 5),
                         Text(
                           mensaje.texto,
-                          style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ],
                     ),

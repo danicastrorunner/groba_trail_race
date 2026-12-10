@@ -1,453 +1,404 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../config/app_config.dart';
 import '../config/colores.dart';
-import '../config/imagenes.dart';
-import '../config/textos.dart';
+import '../utils/extensions.dart';
 
 import '../services/carrera_service.dart';
+import '../services/inscripcion_service.dart';
+import '../services/noticia_service.dart';
+import '../services/cumpleanos_service.dart';
+import '../services/actualizacion_service.dart';
 
-import '../widgets/carrera/tarjeta_carrera.dart';
+import '../widgets/carrera/tarjeta_lista_carreras.dart';
+import '../widgets/carrera/fila_carrera.dart';
+import '../widgets/comunes/benito.dart';
+import '../widgets/comunes/esqueleto_app.dart';
+import '../widgets/comunes/dialogo_actualizacion.dart';
 
-class PantallaPrincipal extends StatelessWidget {
+import '../models/carrera.dart';
+import '../models/noticia.dart';
+
+import 'pantalla_carreras.dart';
+import 'pantalla_noticias.dart';
+
+Map<String, int> _aMapaEnteros(dynamic origen) {
+  final resultado = <String, int>{};
+  if (origen is Map) {
+    origen.forEach((clave, valor) {
+      if (clave != null) {
+        int numero = 0;
+        if (valor is int) {
+          numero = valor;
+        } else if (valor is num) {
+          numero = valor.toInt();
+        } else if (valor != null) {
+          numero = int.tryParse(valor.toString()) ?? 0;
+        }
+        resultado[clave.toString()] = numero;
+      }
+    });
+  }
+  return resultado;
+}
+
+class PantallaPrincipal extends StatefulWidget {
   const PantallaPrincipal({super.key});
 
   @override
-  Widget build(BuildContext context) {
-
-    final carreraService = CarreraService();
-
-    return Scaffold(
-
-      drawer: Drawer(
-
-        child: ListView(
-
-          children: [
-
-            DrawerHeader(
-
-              decoration: BoxDecoration(
-                color: Colores.menu,
-              ),
-
-              child: Center(
-
-                child: Text(
-
-                  configClub.nombreApp,
-
-                  style: const TextStyle(
-                    color: Colores.fondo,
-                    fontSize: 24,
-                  ),
-
-                ),
-
-              ),
-
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.home),
-              title: const Text(Textos.inicio),
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.terrain),
-              title: const Text(Textos.carreras),
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.flag),
-              title: const Text(Textos.inscritos),
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.people),
-              title: const Text(Textos.corredores),
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.article),
-              title: const Text(Textos.noticias),
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.shopping_bag),
-              title: const Text(Textos.tienda),
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.settings),
-              title: const Text(Textos.ajustes),
-            ),
-
-            ListTile(
-              leading: const Icon(Icons.info),
-              title: const Text(Textos.acercaDe),
-            ),
-
-          ],
-
-        ),
-
-      ),
-
-      body: Container(
-
-        decoration: const BoxDecoration(
-
-          gradient: LinearGradient(
-
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-
-            colors: [
-
-              Colores.principal,
-              Colores.secundario,
-              Colores.terciario,
-
-            ],
-
-          ),
-
-        ),
-
-        child: SafeArea(
-
-          child: Column(
-
-            children: [
-
-              Padding(
-
-                padding: const EdgeInsets.all(15),
-
-                child: Row(
-
-                  children: [
-
-                    Builder(
-
-                      builder: (context) {
-
-                        return IconButton(
-
-                          icon: const Icon(
-                            Icons.menu,
-                            color: Colores.fondo,
-                            size: 32,
-                          ),
-
-                          onPressed: () {
-                            Scaffold.of(context).openDrawer();
-                          },
-
-                        );
-
-                      },
-
-                    ),
-
-                    const SizedBox(width: 10),
-
-                    Image.asset(
-                      Imagenes.benitoFeliz,
-                      height: 70,
-                    ),
-
-                    const SizedBox(width: 15),
-
-                    const Expanded(
-
-                      child: Text(
-
-                        Textos.lema,
-
-                        style: TextStyle(
-                          color: Colores.fondo,
-                          fontSize: 18,
-                          fontStyle: FontStyle.italic,
-                        ),
-
-                      ),
-
-                    ),
-
-                  ],
-
-                ),
-
-              ),
-
-              Expanded(
-
-                child: ListView(
-
-                  padding: const EdgeInsets.all(20),
-
-                  children: [Card(
-                      color: Colores.fondo,
-                      elevation: 8,
-                      shadowColor: Colors.black26,
-                      margin: const EdgeInsets.only(bottom: 20),
-
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-
-                          children: [
-
-                            const Text(
-                              Textos.proximasCarreras,
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-
-                            const SizedBox(height: 15),
-
-                            FutureBuilder<List>(
-                              future: carreraService.obtenerTodas(),
-
-                              builder: (context, snapshot) {
-
-                                if (snapshot.connectionState ==
-                                    ConnectionState.waiting) {
-
-                                  return const Center(
-                                    child: CircularProgressIndicator(),
-                                  );
-
-                                }
-
-                                if (snapshot.hasError) {
-
-                                  return Text(
-                                    "${Textos.error} ${snapshot.error}",
-                                  );
-
-                                }
-
-                                final List carreras =
-                                    snapshot.data ?? [];
-
-                                return Column(
-
-                                  children: carreras.map((carrera) {
-
-                                    return TarjetaCarrera(
-                                      carrera: carrera,
-                                      inscritos: 0,
-                                      interesados: 0,
-                                    );
-
-                                  }).toList(),
-
-                                );
-
-                              },
-
-                            ),
-
-                          ],
-
-                        ),
-
-                      ),
-
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    const TarjetaResumen(
-
-                      titulo: Textos.carrerasSinCompaneros,
-
-                      carreras: [
-
-                        ["🔴", "0", "Trail Courel"],
-                        ["🔴", "0", "Trail Trevinca"],
-                        ["🔴", "0", "Trail Outes"],
-                        ["🔴", "0", "Trail Picos"],
-
-                      ],
-
-                    ),
-
-                  ],
-
-                ),
-
-              ),
-
-            ],
-
-          ),
-
-        ),
-
-      ),
-
-      bottomNavigationBar: BottomNavigationBar(
-
-        type: BottomNavigationBarType.fixed,
-
-        items: const [
-
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: Textos.inicio,
-          ),
-
-          BottomNavigationBarItem(
-            icon: Icon(Icons.terrain),
-            label: Textos.carreras,
-          ),
-
-          BottomNavigationBarItem(
-            icon: Icon(Icons.people),
-            label: Textos.corredores,
-          ),
-
-          BottomNavigationBarItem(
-            icon: Icon(Icons.article),
-            label: Textos.noticias,
-          ),
-
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings),
-            label: Textos.ajustes,
-          ),
-
-        ],
-
-      ),
-
-      floatingActionButton: FloatingActionButton(
-
-        onPressed: () async {
-          await FirebaseAuth.instance.signOut();
-        },
-
-        child: const Icon(Icons.logout),
-
-      ),
-
-    );
-
+  State<PantallaPrincipal> createState() => PantallaPrincipalState();
+}
+
+class PantallaPrincipalState extends State<PantallaPrincipal> {
+  final CarreraService carreraService = CarreraService();
+  final InscripcionService inscripcionService = InscripcionService();
+  final NoticiaService noticiaService = NoticiaService();
+  final ActualizacionService _actualizacionService = ActualizacionService();
+
+  late Future<List<dynamic>> _datosFuture;
+  late Stream<DocumentSnapshot<Object?>> _streamActualizacion;
+  String? _versionInstalada;
+  bool _mostrandoDialogoActualizacion = false;
+  String? _ultimaVersionNotificada;
+
+  @override
+  void initState() {
+    super.initState();
+    recargarDatos();
+    _comprobarCumpleanos();
+    _streamActualizacion = _actualizacionService.escucharConfiguracionApp();
+    _cargarVersionInstalada();
   }
 
-}class TarjetaResumen extends StatelessWidget {
+  Future<void> _cargarVersionInstalada() async {
+    final ver = await _actualizacionService.obtenerVersionInstalada();
+    if (mounted) {
+      setState(() {
+        _versionInstalada = ver.toString();
+      });
+    }
+  }
 
+  void _evaluarActualizacion(DocumentSnapshot? doc) {
+    if (doc == null || !doc.exists) return;
+    final actualLocal = _versionInstalada;
+    if (actualLocal == null || actualLocal.isEmpty) return;
+    if (_mostrandoDialogoActualizacion) return;
+
+    final data = (doc.data() as Map?) ?? {};
+    final activo = data['activo'] ?? true;
+    if (activo == false) return;
+
+    final remota = (data['ultimaVersion'] ?? '').toString().trim();
+    final urlDescarga = (data['urlDescarga'] ?? '').toString().trim();
+    final versionMinima = (data['versionMinima'] ?? '').toString().trim();
+    final notas = (data['notas'] ?? '').toString();
+
+    if (remota.isEmpty || urlDescarga.isEmpty) return;
+    if (_ultimaVersionNotificada == remota) return;
+
+    final comparacion =
+        _actualizacionService.compararVersiones(actualLocal, remota);
+    if (comparacion <= 0) return;
+
+    final esObligatoria = versionMinima.isNotEmpty &&
+        _actualizacionService.compararVersiones(actualLocal, versionMinima) > 0;
+
+    _mostrandoDialogoActualizacion = true;
+    _ultimaVersionNotificada = remota;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _mostrandoDialogoActualizacion = false;
+        return;
+      }
+      showDialog(
+        context: context,
+        barrierDismissible: !esObligatoria,
+        builder: (dialogContext) {
+          return DialogoActualizacion(
+            versionActual: actualLocal,
+            nuevaVersion: remota,
+            urlDescarga: urlDescarga,
+            notas: notas,
+            obligatoria: esObligatoria,
+          );
+        },
+      ).then((_) {
+        _mostrandoDialogoActualizacion = false;
+      });
+    });
+  }
+
+  Future<void> _comprobarCumpleanos() async {
+    final cumpleanero = await CumpleanosService().obtenerCumpleaneroHoy();
+    if (cumpleanero != null && mounted) {
+      showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            title: Text(context.l10n.felizCumpleanosDialog),
+            content: Text(context.l10n.mensajeCumpleanosDialog(cumpleanero)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(context.l10n.cerrar),
+              ),
+            ],
+          );
+        },
+      );
+    }
+  }
+
+  void recargarDatos() {
+    setState(() {
+      _datosFuture = Future.wait<dynamic>([
+        carreraService.obtenerCarrerasConCompaneros(),
+        carreraService.obtenerCalendarioCompleto(),
+        inscripcionService.contarInscritosPorCarrera(),
+        inscripcionService.contarInteresadosPorCarrera(),
+      ]);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorTexto = isDark ? Colors.white : Colores.fondo;
+
+    return EsqueletoApp(
+      currentIndex: 0,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              StreamBuilder<DocumentSnapshot<Object?>>(
+                stream: _streamActualizacion,
+                builder: (context, snapshot) {
+                  if (snapshot.hasData) {
+                    _evaluarActualizacion(snapshot.data);
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.all(15),
+                child: Row(
+                  children: [
+                    Builder(
+                      builder: (context) {
+                        return IconButton(
+                          icon: Icon(Icons.menu, color: colorTexto, size: 32),
+                          onPressed: () => Scaffold.of(context).openDrawer(),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: CabeceraBenito(),
+                    ),
+                    FutureBuilder<Noticia?>(
+                      future: noticiaService.obtenerUltimaNoticia(),
+                      builder: (context, snapshot) {
+                        if (!snapshot.hasData || snapshot.data == null) {
+                          return const SizedBox.shrink();
+                        }
+
+                        final noticia = snapshot.data!;
+                        final ahora = DateTime.now();
+                        final diferencia =
+                            ahora.difference(noticia.fechaPublicacion);
+
+                        if (diferencia.inHours < 24) {
+                          return IconButton(
+                            icon: Icon(Icons.newspaper,
+                                color: colorTexto, size: 28),
+                            tooltip: context.l10n.avisoNoticia,
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (context) =>
+                                        const PantallaNoticias()),
+                              );
+                            },
+                          );
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: FutureBuilder<List<dynamic>>(
+                  future: _datosFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Center(
+                          child: CircularProgressIndicator(color: colorTexto));
+                    }
+
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: Text(
+                          "${context.l10n.error} ${snapshot.error}",
+                          style: TextStyle(color: colorTexto),
+                        ),
+                      );
+                    }
+
+                    final listaDatos = snapshot.data ?? <dynamic>[];
+                    final carrerasConCompanerosRaw = listaDatos.isNotEmpty
+                        ? ((listaDatos[0] as List?) ?? [])
+                            .map((item) => item as Carrera)
+                            .toList()
+                        : <Carrera>[];
+                    final calendarioCompleto = listaDatos.length > 1
+                        ? ((listaDatos[1] as List?) ?? [])
+                            .map((item) => item as Carrera)
+                            .toList()
+                        : <Carrera>[];
+                    final mapaInscritos = listaDatos.length > 2
+                        ? _aMapaEnteros(listaDatos[2])
+                        : <String, int>{};
+                    final mapaInteresados = listaDatos.length > 3
+                        ? _aMapaEnteros(listaDatos[3])
+                        : <String, int>{};
+
+                    final carrerasConCompaneros = carrerasConCompanerosRaw
+                        .where((carrera) {
+                      final numInscritos = mapaInscritos[carrera.id] ?? 0;
+                      final numInteresados = mapaInteresados[carrera.id] ?? 0;
+                      return numInscritos > 0 || numInteresados > 0;
+                    }).toList();
+
+                    return RefreshIndicator(
+                      onRefresh: () async {
+                        recargarDatos();
+                        await _datosFuture;
+                      },
+                      child: ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: [
+                          TarjetaListaCarreras(
+                            titulo: context.l10n.proximasCarreras,
+                            carreras: carrerasConCompaneros,
+                            mapaInscritos: mapaInscritos,
+                            mapaInteresados: mapaInteresados,
+                          ),
+                          const SizedBox(height: 20),
+                          TarjetaResumen(
+                            titulo: context.l10n.calendarioCarreras,
+                            carreras: calendarioCompleto,
+                            mapaInscritos: mapaInscritos,
+                            mapaInteresados: mapaInteresados,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// WIDGET DE LA TARJETA DE ABAJO
+// ==========================================
+class TarjetaResumen extends StatelessWidget {
   final String titulo;
-  final List<List<String>> carreras;
+  final List<Carrera> carreras;
+  final Map<String, int> mapaInscritos;
+  final Map<String, int> mapaInteresados;
 
   const TarjetaResumen({
     super.key,
     required this.titulo,
     required this.carreras,
+    required this.mapaInscritos,
+    required this.mapaInteresados,
   });
 
   @override
   Widget build(BuildContext context) {
-
     return Card(
-
-      color: Colores.fondo,
+      color: Theme.of(context).colorScheme.surface,
       elevation: 8,
       shadowColor: Colors.black26,
-
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-      ),
-
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       child: Padding(
-
         padding: const EdgeInsets.all(20),
-
         child: Column(
-
           crossAxisAlignment: CrossAxisAlignment.start,
-
           children: [
-
-            Text(
-              titulo,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            ...carreras.map((c) {
-
-              return ListTile(
-
-                contentPadding: EdgeInsets.zero,
-
-                leading: Text(
-                  c[0],
-                  style: const TextStyle(
-                    fontSize: 24,
-                  ),
-                ),
-
-                title: Text(
-                  c[2],
-                  style: const TextStyle(
+            Text(titulo,
+                style: TextStyle(
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                subtitle: Text(
-                  "${c[1]} ${Textos.corredores}",
-                ),
-
-                trailing: const Icon(
-                  Icons.chevron_right,
-                ),
-
-              );
-
-            }),
-
-            Align(
-
-              alignment: Alignment.centerRight,
-
-              child: TextButton(
-
-                onPressed: () {},
-
-                child: const Text(
-                  Textos.verTodas,
-                ),
-
+                    color: Theme.of(context).colorScheme.onSurface)),
+            const SizedBox(height: 15),
+            if (carreras.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(context.l10n.noHayCarreras,
+                    style: TextStyle(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withOpacity(0.7))),
               ),
+            ...carreras.map((carrera) {
+              final inscritos = mapaInscritos[carrera.id] ?? 0;
+              final interesados = mapaInteresados[carrera.id] ?? 0;
 
+              String texto = context.l10n.sinIntrepidos;
+              Color color = Colors.red;
+
+              if (inscritos > 0) {
+                color = Colors.green;
+                texto = "$inscritos ${context.l10n.inscritosLabel}";
+              } else if (interesados > 0) {
+                color = Colors.amber;
+                texto = "$interesados ${context.l10n.interesadosLabel}";
+              }
+
+              return FilaCarrera(
+                carrera: carrera,
+                textoEstado: texto,
+                colorEstado: color,
+              );
+            }),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const PantallaCarreras()),
+                  );
+                },
+                child: Text(context.l10n.verTodas,
+                    style: TextStyle(color: Colores.principal)),
+              ),
             ),
-
           ],
-
         ),
-
       ),
-
     );
-
   }
-
 }

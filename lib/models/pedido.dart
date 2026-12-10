@@ -3,7 +3,7 @@ import 'item_carrito.dart';
 
 class Pedido {
   final String id;
-  final String usuarioId;
+  final String deportistaId;
   final DateTime fecha;
   final double total;
   final String estado; // pendiente, pagado, enviado, entregado, cancelado
@@ -13,7 +13,7 @@ class Pedido {
 
   Pedido({
     required this.id,
-    required this.usuarioId,
+    required this.deportistaId,
     required this.fecha,
     required this.total,
     required this.estado,
@@ -26,7 +26,7 @@ class Pedido {
     final data = doc.data() as Map<String, dynamic>;
     return Pedido(
       id: doc.id,
-      usuarioId: data['usuarioId'] ?? '',
+      deportistaId: data['usuarioId'] ?? '',
       fecha: (data['fecha'] as Timestamp).toDate(),
       total: (data['total'] ?? 0).toDouble(),
       estado: data['estado'] ?? 'pendiente',
@@ -40,7 +40,7 @@ class Pedido {
 
   Map<String, dynamic> toFirestore() {
     return {
-      'usuarioId': usuarioId,
+      'usuarioId': deportistaId,
       'fecha': Timestamp.fromDate(fecha),
       'total': total,
       'estado': estado,

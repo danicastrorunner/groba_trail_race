@@ -8,10 +8,14 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  image: ^4.2.0
   flutter:
     sdk: flutter
+
+  # --- AÑADIDO PARA INTERNACIONALIZACIÓN ---
   flutter_localizations: 
     sdk: flutter
+  # ----------------------------------------
 
   intl: ^0.20.2
   cupertino_icons: ^1.0.8
@@ -27,22 +31,28 @@ dependencies:
   path_provider: ^2.1.6
   firebase_messaging: ^16.7.1
   shared_preferences: ^2.3.2
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
   flutter_lints: ^6.0.0
-  flutter_launcher_icons: ^0.14.1
-  flutter_native_splash: ^2.4.3
+  flutter_launcher_icons: ^0.14.1  # <-- AÑADIDO
+  flutter_native_splash: ^2.4.3    # <-- AÑADIDO
 
 flutter:
   uses-material-design: true
+  
+  # --- AÑADIDO PARA QUE FLUTTER GENERE LOS TEXTOS ---
   generate: true 
+  # --------------------------------------------------
 
   assets:
     - assets/
     - assets/logos/
 
+# --- CONFIGURACIÓN DEL ICONO DE LA APP ---
 flutter_launcher_icons:
   android: true
   ios: true
@@ -50,6 +60,7 @@ flutter_launcher_icons:
   adaptive_icon_background: "#f72585"
   adaptive_icon_foreground: "assets/icono_app.png"
 
+# --- CONFIGURACIÓN DEL SPLASH SCREEN ---
 flutter_native_splash:
   color: "#f72585"
   image: "assets/logo_splash.png"
