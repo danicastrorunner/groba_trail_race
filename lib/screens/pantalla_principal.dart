@@ -262,11 +262,20 @@ class PantallaPrincipalState extends State<PantallaPrincipal> {
                             .map((item) => item as Carrera)
                             .toList()
                         : <Carrera>[];
-                    final calendarioCompleto = listaDatos.length > 1
+                    final calendarioCompletoRaw = listaDatos.length > 1
                         ? ((listaDatos[1] as List?) ?? [])
                             .map((item) => item as Carrera)
                             .toList()
                         : <Carrera>[];
+
+                    // ✅ Solo carreras de hoy o futuras (mismo criterio UTC que en pantalla_carreras)
+                    final ahoraUtc = DateTime.now().toUtc();
+                    final inicioHoyUtc = DateTime.utc(
+                        ahoraUtc.year, ahoraUtc.month, ahoraUtc.day);
+                    final calendarioCompleto = calendarioCompletoRaw
+                        .where((c) => !c.fecha.isBefore(inicioHoyUtc))
+                        .toList();
+
                     final mapaInscritos = listaDatos.length > 2
                         ? _aMapaEnteros(listaDatos[2])
                         : <String, int>{};
@@ -359,7 +368,7 @@ class TarjetaResumen extends StatelessWidget {
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
-                            .withOpacity(0.7))),
+                            .withValues(alpha: 0.7))),
               ),
             ...carreras.map((carrera) {
               final inscritos = mapaInscritos[carrera.id] ?? 0;

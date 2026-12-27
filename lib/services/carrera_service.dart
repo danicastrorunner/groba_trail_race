@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/carrera.dart';
+import 'auditoria_service.dart';   // ✅ NUEVO
 
 class CarreraService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -38,16 +39,23 @@ class CarreraService {
     int limite = 20,
     DocumentSnapshot? ultimoDocumento,
   }) async {
-    var query = _firestore.collection('carreras').orderBy('fecha').limit(limite);
+    // ✅ Filtramos por fecha en la propia query: solo futuras.
+    // Usamos el inicio del día actual en UTC para que coincida con
+    // `Timestamp.toDate()` (que devuelve UTC).
+    final ahora = DateTime.now().toUtc();
+    final inicioHoy = DateTime.utc(ahora.year, ahora.month, ahora.day);
+
+    var query = _firestore
+        .collection('carreras')
+        .where('fecha', isGreaterThanOrEqualTo: Timestamp.fromDate(inicioHoy))
+        .orderBy('fecha')
+        .limit(limite);
     if (ultimoDocumento != null) {
       query = query.startAfterDocument(ultimoDocumento);
     }
     final snapshot = await query.get();
-    final finHoy = _finDiaActual();
-    final carreras = snapshot.docs
-        .map((doc) => Carrera.fromFirestore(doc))
-        .where((c) => c.fecha.isAfter(finHoy))
-        .toList();
+    final carreras =
+        snapshot.docs.map((doc) => Carrera.fromFirestore(doc)).toList();
     return {
       'carreras': carreras,
       'ultimoDocumento': snapshot.docs.isNotEmpty ? snapshot.docs.last : null,
@@ -55,7 +63,16 @@ class CarreraService {
     };
   }
 
+  Future<Carrera?> obtenerCarreraPorId(String id) async {
+    final doc = await _firestore.collection('carreras').doc(id).get();
+    if (!doc.exists) return null;
+    return Carrera.fromFirestore(doc);
+  }
+
+  // ✅ AUDITORÍA: crear / editar carrera
   Future<void> guardarCarrera(Carrera carrera) async {
+    final esNueva = carrera.id.isEmpty;
+
     final modalidadesMap = carrera.modalidades
         .map((m) => {
               'id': m.id,
@@ -89,20 +106,38 @@ class CarreraService {
       'fechaCreacion': Timestamp.fromDate(carrera.fechaCreacion),
       'ultimaActualizacion': Timestamp.now(),
     };
-    if (carrera.id.isEmpty) {
-      await _firestore.collection('carreras').add(data);
+
+    String idFinal;
+    if (esNueva) {
+      final ref = await _firestore.collection('carreras').add(data);
+      idFinal = ref.id;
     } else {
       await _firestore
           .collection('carreras')
           .doc(carrera.id)
           .set(data, SetOptions(merge: true));
+      idFinal = carrera.id;
     }
+
+    await AuditoriaService().registrar(
+      accion: esNueva ? 'carrera_creada' : 'carrera_editada',
+      entidad: 'carrera',
+      entidadId: idFinal,
+      detalles: {'nombre': carrera.nombre},
+    );
   }
 
+  // ✅ AUDITORÍA: aprobar carrera
   Future<void> validarCarrera(String carreraId) async {
     await _firestore.collection('carreras').doc(carreraId).update({
       'validada': true,
       'ultimaActualizacion': Timestamp.now(),
     });
+
+    await AuditoriaService().registrar(
+      accion: 'carrera_aprobada',
+      entidad: 'carrera',
+      entidadId: carreraId,
+    );
   }
 }

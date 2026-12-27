@@ -84,7 +84,7 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(context.l10n.eliminarNoticia),
+        title: Text(context.l10n.eliminarMensaje),
         content: Text(context.l10n.confirmarBorrarMensaje),
         actions: [
           TextButton(
@@ -118,8 +118,6 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
               fontSize: 18, fontWeight: FontWeight.bold, color: colorTexto),
         ),
         const SizedBox(height: 10),
-
-        // --- CAMPO DE TEXTO PARA ESCRIBIR ---
         Container(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
@@ -139,14 +137,14 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                       color: Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withOpacity(0.5)),
+                          .withValues(alpha: 0.5)),
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.all(15),
                   counterStyle: TextStyle(
                       color: Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withOpacity(0.5)),
+                          .withValues(alpha: 0.5)),
                 ),
                 onChanged: (value) {
                   setState(() {});
@@ -178,10 +176,7 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
             ],
           ),
         ),
-
         const SizedBox(height: 20),
-
-        // --- LISTA DE MENSAJES ---
         StreamBuilder<List<Mensaje>>(
           stream: _mensajeService.obtenerMensajes(widget.carreraId),
           builder: (context, snapshot) {
@@ -190,11 +185,10 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                   child: CircularProgressIndicator(color: colorTexto));
             }
 
-            // --- MANEJO DE ERRORES ---
             if (snapshot.hasError) {
               return Container(
                 padding: const EdgeInsets.all(20),
-                color: Colors.red.withOpacity(0.2),
+                color: Colors.red.withValues(alpha: 0.2),
                 child: Column(
                   children: [
                     const Icon(Icons.error, color: Colors.red, size: 40),
@@ -208,7 +202,7 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                     Text(
                       "${snapshot.error}",
                       style: TextStyle(
-                          color: colorTexto.withOpacity(0.7), fontSize: 12),
+                          color: colorTexto.withValues(alpha: 0.7), fontSize: 12),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -222,7 +216,7 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                   padding: const EdgeInsets.all(20),
                   child: Text(
                     context.l10n.noHayComentarios,
-                    style: TextStyle(color: colorTexto.withOpacity(0.7)),
+                    style: TextStyle(color: colorTexto.withValues(alpha: 0.7)),
                   ),
                 ),
               );
@@ -255,7 +249,9 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                           children: [
                             Expanded(
                               child: Text(
-                                mensaje.autorNombre,
+                                mensaje.autorNombre.isEmpty
+                                    ? context.l10n.autorAnonimo
+                                    : mensaje.autorNombre,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color:
@@ -270,7 +266,7 @@ class _TablonAnunciosState extends State<TablonAnuncios> {
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurface
-                                    .withOpacity(0.5),
+                                    .withValues(alpha: 0.5),
                               ),
                             ),
                             if (puedeBorrar)

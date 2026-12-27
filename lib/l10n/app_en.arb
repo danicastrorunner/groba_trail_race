@@ -29,6 +29,39 @@
   "categoriaAsc": "Category (A-Z)",
   "categoriaDesc": "Category (Z-A)",
   "todas": "All",
+  "quitarDeFavoritos": "Remove from favourites",
+  "anadirAFavoritos": "Add to favourites",
+  "sonidosSubtitulo": "Play sounds when completing actions",
+  "cantidadInscritos": "{cantidad} registered",
+  "@cantidadInscritos": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "cantidadInteresados": "{cantidad} interested",
+  "@cantidadInteresados": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "cantidadCarreras": "{cantidad} races",
+  "@cantidadCarreras": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "eliminarMensaje": "Delete message",
+  "desarrolladorLabel": "Developer",
+  "todos": "All",
+  "activos": "Active",
+  "inactivos": "Inactive",
+
   "felizCumpleanos": "Happy birthday, {nombre}! 🎂",
   "@felizCumpleanos": {
     "placeholders": {
@@ -58,7 +91,8 @@
   "seleccionaEspecialidad": "Select your specialty",
   "contrasena": "Password",
   "confirmarContrasena": "Confirm password",
-  "errorRegistrarUsuario": "Error registering user",
+  "errorRegistrarUsuario": "Error registering the user",
+  "ingresar": "Log in",
   "errorInesperado": "Unexpected error: ",
   "campoObligatorio": "Required",
   "errorNumeros": "Cannot contain numbers",
@@ -66,7 +100,6 @@
   "errorPasswordCorta": "Minimum 6 characters",
   "errorPasswordNoCoincide": "Passwords do not match",
   "iniciarSesion": "Log In",
-  "ingresar": "Enter",
   "correoLogin": "Email",
   "contrasenaLogin": "Password",
   "errorIniciarSesion": "Error logging in",
@@ -172,7 +205,7 @@
   "errorExportar": "Error exporting: ",
   "errorModoOscuro": "Dark mode in development...",
   "errorIdioma": "Language change in development...",
-  "errorCargarPerfil": "Error loading profile: ",
+  "errorCargarPerfil": "Error loading profile",
   "deportistasClub": "Club Athletes",
   "buscarDeportista": "Search by name...",
   "noHayDeportistas": "No registered athletes.",
@@ -216,7 +249,6 @@
   "usuarioLabel": "User",
   "administradorLabel": "Administrator",
   "superAdministradorLabel": "Super Administrator",
-  "rolCambiadoA": "Role changed to ",
   "noHayNoticias": "No news published yet.",
   "cargarMasNoticias": "Load more news",
   "nuevaNoticia": "New Article",
@@ -225,7 +257,6 @@
   "contenidoNoticia": "Content",
   "publicar": "Publish",
   "editar": "Edit",
-  "eliminar": "Delete",
   "eliminarNoticia": "Delete Article",
   "confirmarEliminarNoticia": "Are you sure you want to delete this article? This cannot be undone.",
   "miPerfil": "My Profile",
@@ -327,10 +358,232 @@
   "noTienesPedidos": "You have no orders yet.",
   "esteDeportistaNoHaComprado": "This athlete has not made any purchases.",
   "comprasDelDeportista": "Athlete's Purchases",
-  "verCompras": "View purchases",
   "administrarTienda": "Manage Store",
   "productos": "Products",
   "pedidos": "Orders",
+  "sonidos": "Sounds",
+  "autorAnonimo": "Anonymous",
+  "stock": "Stock",
+  "reportarBugMejora": "Report a bug or suggest an improvement",
+  "ayudanosMejorarApp": "Help us improve the app",
+  "panelReportes": "Reports panel",
+  "verReportesBugsMejoras": "View bug reports and suggestions",
+  "administracion": "Administration",
+  "gestionUsuarios": "User management",
+  "descripcionGestionUsuarios": "View, edit, change roles or deactivate users",
+  "logAuditoria": "Audit log",
+  "descripcionLogAuditoria": "See who did what and when",
+  "asuntoContactoApp": "Contact from the Groba Trail Race app",
+  "csvNombreCarrera": "Race name",
+  "csvFecha": "Date",
+  "csvLocalidad": "Location",
+  "csvEstado": "Status",
+  "textoCompartirCarreras": "My races - Groba Trail Race",
+  "rechazarCarrera": "Reject race",
+  "confirmarEliminarCarrera": "Delete \"{nombre}\"?",
+  "@confirmarEliminarCarrera": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "eliminar": "Delete",
+  "vistaLista": "List view",
+  "vistaCalendario": "Calendar view",
+  "soloFavoritas": "Favorites only",
+  "tallaUnica": "One size",
+  "errorCrearPedido": "Error creating the order",
+  "deporteTrailRunning": "Trail Running",
+  "deporteTriatlon": "Triathlon",
+  "deporteNatacion": "Swimming",
+  "deporteCiclismo": "Cycling",
+  "deporteBtt": "Mountain Biking",
+  "deporteAtletismo": "Athletics",
+  "compartirCarreraTooltip": "Share race",
+  "editarCarreraTooltip": "Edit race",
+  "organizadorLabel": "Organizer",
+  "descripcionCarreraLabel": "Description",
+  "distanciaLabel": "Distance",
+  "detallePedido": "Order details",
+  "estadoPedidoTraducido": "{estado, select, pendiente {Pending} pagado {Paid} enviado {Shipped} entregado {Delivered} cancelado {Cancelled} other {{estado}}}",
+  "@estadoPedidoTraducido": {
+    "placeholders": {
+      "estado": {
+        "type": "String"
+      }
+    }
+  },
+  "desarrollador": "Developer",
+  "desactivarUsuario": "Deactivate user",
+  "activarUsuario": "Activate user",
+  "confirmarDesactivarUsuario": "Are you sure you want to deactivate {nombre}? They won't be able to sign in until you reactivate them.",
+  "@confirmarDesactivarUsuario": {
+    "placeholders": {
+      "nombre": { "type": "String" }
+    }
+  },
+  "confirmarActivarUsuario": "Are you sure you want to reactivate {nombre}?",
+  "@confirmarActivarUsuario": {
+    "placeholders": {
+      "nombre": { "type": "String" }
+    }
+  },
+  "usuarioDesactivado": "User deactivated",
+  "usuarioActivado": "User activated",
+  "objetivos": "Goals",
+  "inscrito": "Registered",
+  "interesado": "Interested",
+  "historialActividad": "Activity history",
+  "errorCargarHistorial": "Could not load activity history",
+  "fechaRegistro": "Registration date",
+  "ultimaSesion": "Last session",
+  "numeroCarrerasHistorial": "{count, plural, =0{No races} =1{1 race} other{{count} races}}",
+  "@numeroCarrerasHistorial": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "numeroPedidosHistorial": "{count, plural, =0{No orders} =1{1 order} other{{count} orders}}",
+  "@numeroPedidosHistorial": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "verCompras": "View purchases",
+  "usuarioDesactivadoAviso": "This user is deactivated and cannot sign in.",
+  "rolTraducido": "{rol, select, usuario {User} administrador {Administrator} superAdministrador {Super administrator} desarrollador {Developer} other {{rol}}}",
+  "@rolTraducido": {
+    "placeholders": {
+      "rol": { "type": "String" }
+    }
+  },
+  "opcional": "optional",
+  "buscarUsuariosHint": "Search by name, location or email...",
+  "noUsuariosFiltros": "No users match these filters",
+  "verFicha": "View profile",
+  "desactivar": "Deactivate",
+  "activar": "Activate",
+  "errorCambiarRol": "Error changing role",
+  "errorCambiarEstadoUsuario": "Error changing user status",
+  "cambiarRolDe": "Change role of {nombre}",
+  "@cambiarRolDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "rolCambiadoA": "Role changed to {rol} for {nombre}",
+  "@rolCambiadoA": {
+    "placeholders": {
+      "rol": {
+        "type": "String"
+      },
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "compartir": "Share",
+  "filtroCarrera": "Race",
+  "filtroUsuario": "User",
+  "filtroPedido": "Order",
+  "noRegistrosAuditoria": "No audit records",
+  "inicioSesionTitulo": "Log in",
+  "correoElectronico": "Email address",
+  "misReportes": "My reports",
+  "verMisReportes": "View the status of your reports",
+  "noTienesReportes": "You haven't submitted any reports yet.",
+  "estadoPendiente": "Pending",
+  "estadoEnProceso": "In progress",
+  "estadoResuelto": "Resolved",
+  "respuestaDelDesarrollador": "Developer's response",
+  "camposObligatorios": "You must fill in all fields",
+  "correoFormatoInvalido": "The email address format is invalid",
+  "passwordMinimoCaracteres": "The password must contain at least 6 characters",
+  "cuentaNoExisteCorreo": "No account exists with that email address",
+  "passwordIncorrecta": "Incorrect password",
+  "cuentaDeshabilitada": "This account has been disabled",
+  "demasiadosIntentos": "Too many attempts. Try again later",
+  "sinConexionInternet": "No internet connection",
+  "errorInesperadoInicioSesion": "Unexpected error while signing in",
+  "editarCarrera": "Edit race",
+  "carreraActualizadaCorrectamente": "Race updated successfully",
+  "formatoImagenNoValido": "Invalid image format",
+  "panelReportesTitulo": "Reports panel",
+  "filtroTodosReportes": "All",
+  "estadoPendienteReporte": "Pending",
+  "estadoEnProcesoReporte": "In progress",
+  "estadoResueltoReporte": "Resolved",
+  "noHayReportes": "No reports",
+  "eliminarReporteTitulo": "Delete report",
+  "confirmarEliminarReporte": "Are you sure? This action cannot be undone.",
+  "tipoBugReporte": "Bug",
+  "tipoMejoraReporte": "Improvement",
+  "emailReporteLabel": "Email",
+  "versionReporteLabel": "Version",
+  "registroTitulo": "Sign up",
+  "nombreLabel": "First name",
+  "apellidosLabel": "Last name",
+  "confirmarContrasenaLabel": "Confirm password",
+  "introduceNombre": "Enter your first name",
+  "nombreDemasiadoCorto": "The first name is too short",
+  "introduceApellidos": "Enter your last name",
+  "apellidosDemasiadoCortos": "The last name is too short",
+  "introduceCorreo": "Enter your email address",
+  "introduceContrasena": "Enter a password",
+  "confirmaContrasena": "Confirm your password",
+  "contrasenasNoCoinciden": "Passwords do not match",
+  "cuentaYaExisteCorreo": "An account with that email already exists",
+  "contrasenaDebil": "The password is too weak",
+  "registroNoHabilitado": "Sign-up is not enabled. Contact the club",
+  "errorInesperadoRegistrarUsuario": "Unexpected error registering the user",
+  "reportarBugMejoraTitulo": "Report a bug or suggest an improvement",
+  "tipoReporte": "Type",
+  "opcionBugReporte": "Bug",
+  "opcionMejoraReporte": "Improvement",
+  "descripcionReporte": "Description",
+  "describeBugMejora": "Describe the bug or improvement",
+  "descripcionReporteCorta": "The description is too short",
+  "emailReporteOpcional": "Email (optional)",
+  "podemosResponderte": "So we can get back to you",
+  "capturaPantallaOpcional": "Screenshot (optional)",
+  "seleccionarImagenReporte": "Select image",
+  "cambiarImagenReporte": "Change image",
+  "enviarReporte": "Send report",
+  "graciasReporteEnviado": "Thank you! Report sent",
+  "errorEnviarReporte": "Error sending",
+  "compartidoDesdeGrobaTrail": "Shared from Groba Trail Team",
+  "asuntoCompartirCarrera": "Race: {nombre}",
+  "@asuntoCompartirCarrera": {
+    "placeholders": {
+      "nombre": {}
+    }
+  },
+  "verDetalleCompleto": "View full details",
+  "obligatorio": "Required",
+  "seleccionarPais": "Select a country",
+  "seleccionarProvincia": "Select a province",
+  "formatoUrlNoValido": "Invalid URL format",
+  "espana": "Spain",
+  "enlaceDescargaNoValido": "Invalid download link",
+  "noSePudoAbrirEnlaceDescarga": "Could not open the download link",
+  "nuevaVersionDisponible": "New version available",
+  "actualizacionListaDescargar": "An update is ready to download (v{nuevaVersion}). Your current version is v{versionActual}.",
+  "@actualizacionListaDescargar": {
+    "placeholders": {
+      "nuevaVersion": {
+        "type": "String"
+      },
+      "versionActual": {
+        "type": "String"
+      }
+    }
+  },
+  "masTarde": "Later",
+  "descargarApk": "Download APK",
+  "noHayEventosEsteDia": "No events on this day",
   "comentariosCarrera": "Race comments",
   "escribeMensaje": "Write a message (max. 280 characters)...",
   "noHayComentarios": "No comments yet. Be the first to write!",

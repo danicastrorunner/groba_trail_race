@@ -69,7 +69,7 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
                       onPressed: () => Navigator.pop(context),
                     ),
                     Text(
-                      context.l10n.detalleProducto, // Usamos detalleProducto o creamos una clave si quieres "Detalle del Pedido"
+                      context.l10n.detallePedido, // Usamos detalleProducto o creamos una clave si quieres "Detalle del Pedido"
                       style: TextStyle(color: colorTexto, fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                   ],
@@ -87,9 +87,9 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
                       hijos: [
                         Text(context.l10n.pedidoNumero(pedido.id.substring(0, 6)), style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 5),
-                        Text("${context.l10n.fechaPedido} ${pedido.fecha.day}/${pedido.fecha.month}/${pedido.fecha.year}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+                        Text("${context.l10n.fechaPedido} ${pedido.fecha.day}/${pedido.fecha.month}/${pedido.fecha.year}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.7))),
                         const SizedBox(height: 5),
-                        Text("${context.l10n.metodoPagoLabel} ${pedido.metodoPago.toUpperCase()}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+                        Text("${context.l10n.metodoPagoLabel} ${pedido.metodoPago.toUpperCase()}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7))),
                         const SizedBox(height: 10),
                         Row(
                           children: [
@@ -97,7 +97,7 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: _colorEstado(_estadoActual).withOpacity(0.2),
+                                color: _colorEstado(_estadoActual).withValues(alpha:0.2),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -119,10 +119,10 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
                       hijos: [
                         Text(pedido.direccionEnvio['nombre'] ?? '', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 5),
-                        Text(pedido.direccionEnvio['direccion'] ?? '', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
-                        Text("${pedido.direccionEnvio['codigoPostal'] ?? ''} ${pedido.direccionEnvio['localidad'] ?? ''}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+                        Text(pedido.direccionEnvio['direccion'] ?? '', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.7))),
+                        Text("${pedido.direccionEnvio['codigoPostal'] ?? ''} ${pedido.direccionEnvio['localidad'] ?? ''}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.7))),
                         const SizedBox(height: 5),
-                        Text("${context.l10n.telefono}: ${pedido.direccionEnvio['telefono'] ?? ''}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7))),
+                        Text("${context.l10n.telefono}: ${pedido.direccionEnvio['telefono'] ?? ''}", style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.7))),
                       ],
                     ),
 
@@ -145,11 +145,11 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
                                     Text(item.nombre, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
                                     Text(
                                       context.l10n.tallaLabel(
-                                        item.talla ?? 'Única',
+                                        item.talla ?? context.l10n.tallaUnica,
                                         item.cantidad,
                                         item.precio.toStringAsFixed(2),
                                       ),
-                                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7), fontSize: 12),
+                                      style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.7), fontSize: 12),
                                     ),
                                   ],
                                 ),
@@ -189,7 +189,7 @@ class _PantallaDetallePedidoState extends State<PantallaDetallePedido> {
                             foregroundColor: seleccionado ? Colors.white : colorTexto,
                             side: BorderSide(color: seleccionado ? _colorEstado(estado) : colorTexto),
                           ),
-                          child: Text(estado),
+                          child: Text(context.l10n.estadoPedidoTraducido(estado)),
                         );
                       }).toList(),
                     ),

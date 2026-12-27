@@ -1,5 +1,5 @@
 name: groba_trail_team
-description: "A new Flutter project."
+description: "Gestión de carreras de montaña y trail running."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -11,12 +11,9 @@ dependencies:
   image: ^4.2.0
   flutter:
     sdk: flutter
-
-  # --- AÑADIDO PARA INTERNACIONALIZACIÓN ---
+  audioplayers: ^6.0.0
   flutter_localizations: 
     sdk: flutter
-  # ----------------------------------------
-
   intl: ^0.20.2
   cupertino_icons: ^1.0.8
   firebase_core: ^4.1.1
@@ -32,25 +29,22 @@ dependencies:
   firebase_messaging: ^16.7.1
   shared_preferences: ^2.3.2
   package_info_plus: ^10.2.2
+  table_calendar: ^3.2.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
   flutter_lints: ^6.0.0
-  flutter_launcher_icons: ^0.14.1  # <-- AÑADIDO
-  flutter_native_splash: ^2.4.3    # <-- AÑADIDO
+  flutter_launcher_icons: ^0.14.1
+  flutter_native_splash: ^2.4.3
 
 flutter:
   uses-material-design: true
-  
-  # --- AÑADIDO PARA QUE FLUTTER GENERE LOS TEXTOS ---
-  generate: true 
-  # --------------------------------------------------
-
+  generate: true
   assets:
     - assets/
     - assets/logos/
+    - assets/sounds/
 
 # --- CONFIGURACIÓN DEL ICONO DE LA APP ---
 flutter_launcher_icons:

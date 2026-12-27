@@ -32,75 +32,91 @@ class FormularioModalidad extends StatelessWidget {
 
     return Column(
       children: [
-        // Nombre de la modalidad (opcional)
         TextFormField(
           controller: nombreController,
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.nombreModalidadOpcional,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide: BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
         ),
         const SizedBox(height: 15),
 
-        // Kilómetros (obligatorio)
         DropdownButtonFormField<int>(
           value: kilometrosSeleccionados,
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.kilometros,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide: BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           dropdownColor: Theme.of(context).colorScheme.surface,
           items: listaKilometros.map((km) {
             return DropdownMenuItem<int>(
               value: km,
-              child: Text('$km km', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+              child: Text(
+                '$km km',
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface),
+              ),
             );
           }).toList(),
           onChanged: onKilometrosChanged,
-          validator: (value) => value == null ? "Obligatorio" : null,
+          validator: (value) =>
+              value == null ? context.l10n.obligatorio : null,
         ),
         const SizedBox(height: 15),
 
-        // Desnivel (obligatorio)
         DropdownButtonFormField<int>(
           value: desnivelSeleccionado,
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.desnivelPositivo,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide: BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           dropdownColor: Theme.of(context).colorScheme.surface,
           items: listaDesniveles.map((desnivel) {
             return DropdownMenuItem<int>(
               value: desnivel,
-              child: Text('$desnivel m+', style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+              child: Text(
+                '$desnivel m+',
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface),
+              ),
             );
           }).toList(),
           onChanged: onDesnivelChanged,
-          validator: (value) => value == null ? "Obligatorio" : null,
+          validator: (value) =>
+              value == null ? context.l10n.obligatorio : null,
         ),
         const SizedBox(height: 20),
 
@@ -110,7 +126,8 @@ class FormularioModalidad extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: isDark ? Colors.white : Colores.fondo,
               foregroundColor: isDark ? Colors.black : Colores.principal,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: onGuardar,
             child: Text(

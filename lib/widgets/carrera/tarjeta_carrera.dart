@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/carrera.dart';
+import '../../utils/extensions.dart';
 
 class TarjetaCarrera extends StatelessWidget {
   final Carrera carrera;
@@ -26,16 +27,16 @@ class TarjetaCarrera extends StatelessWidget {
     return Colors.red;
   }
 
-  String _textoEstado() {
+  String _textoEstado(BuildContext context) {
     if (inscritos > 0) {
-      return "$inscritos inscritos";
+      return context.l10n.cantidadInscritos(inscritos);
     }
 
     if (interesados > 0) {
-      return "$interesados interesados";
+      return context.l10n.cantidadInteresados(interesados);
     }
 
-    return "Sin compañeros";
+    return context.l10n.sinCompaneros;
   }
 
   String _fechaFormateada() {
@@ -67,7 +68,7 @@ class TarjetaCarrera extends StatelessWidget {
             Text("${carrera.lugar} (${carrera.provincia})"),
             Text(_fechaFormateada()),
             Text(
-              _textoEstado(),
+              _textoEstado(context),
               style: TextStyle(
                 color: _colorEstado(),
                 fontWeight: FontWeight.bold,

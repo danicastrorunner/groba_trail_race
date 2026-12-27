@@ -16,22 +16,22 @@ class FormularioCarrera extends StatelessWidget {
   final bool itra;
   final bool utmb;
   final bool campeonatoGalicia;
-  final bool campeonatoEspana; 
+  final bool campeonatoEspana;
   final bool campeonatoGaliciaMontana;
   final bool campeonatoEspanaMontana;
-  
+
   final ValueChanged<bool> onItraChanged;
   final ValueChanged<bool> onUtmbChanged;
   final ValueChanged<bool> onCampeonatoGaliciaChanged;
-  final ValueChanged<bool> onCampeonatoEspanaChanged; 
+  final ValueChanged<bool> onCampeonatoEspanaChanged;
   final ValueChanged<bool> onCampeonatoGaliciaMontanaChanged;
   final ValueChanged<bool> onCampeonatoEspanaMontanaChanged;
-  
+
   final String? paisSeleccionado;
   final List<String> paises;
   final ValueChanged<String?> onPaisChanged;
   final List<String> provincias;
-  final ValueChanged<String?> onProvinciaChanged; 
+  final ValueChanged<String?> onProvinciaChanged;
 
   const FormularioCarrera({
     super.key,
@@ -44,7 +44,7 @@ class FormularioCarrera extends StatelessWidget {
     required this.fecha,
     required this.onSeleccionarFecha,
     required this.itra,
-    required this.utmb, 
+    required this.utmb,
     required this.campeonatoGalicia,
     required this.campeonatoEspana,
     required this.campeonatoGaliciaMontana,
@@ -67,13 +67,21 @@ class FormularioCarrera extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
 
-    final String? valorPaisSeguro = (paisSeleccionado != null && paises.contains(paisSeleccionado) && paisSeleccionado != '---') 
-        ? paisSeleccionado 
-        : null;
+    final locale = Localizations.localeOf(context).toString();
 
-    final String? valorProvinciaSeguro = (provinciaController.text.isNotEmpty && provincias.contains(provinciaController.text) && provinciaController.text != '---') 
-        ? provinciaController.text 
-        : null;
+    final String? valorPaisSeguro =
+        (paisSeleccionado != null &&
+                paises.contains(paisSeleccionado) &&
+                paisSeleccionado != '---')
+            ? paisSeleccionado
+            : null;
+
+    final String? valorProvinciaSeguro =
+        (provinciaController.text.isNotEmpty &&
+                provincias.contains(provinciaController.text) &&
+                provinciaController.text != '---')
+            ? provinciaController.text
+            : null;
 
     return Column(
       children: [
@@ -83,17 +91,23 @@ class FormularioCarrera extends StatelessWidget {
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.nombreCarrera,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide:
+                  BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return "Obligatorio";
+            if (value == null || value.trim().isEmpty) {
+              return context.l10n.obligatorio;
+            }
             return null;
           },
         ),
@@ -105,9 +119,11 @@ class FormularioCarrera extends StatelessWidget {
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: context.l10n.fechaCarrera,
-              labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+              labelStyle:
+                  TextStyle(color: colorTexto.withValues(alpha: 0.8)),
               enabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+                borderSide:
+                    BorderSide(color: colorTexto.withValues(alpha: 0.5)),
               ),
               focusedBorder: UnderlineInputBorder(
                 borderSide: BorderSide(color: colorTexto, width: 2),
@@ -117,8 +133,12 @@ class FormularioCarrera extends StatelessWidget {
             child: Text(
               fecha == null
                   ? context.l10n.seleccionarFechaCarrera
-                  : DateFormat('dd MMM yyyy', 'es_ES').format(fecha!),
-              style: TextStyle(color: fecha == null ? colorTexto.withOpacity(0.5) : colorTexto),
+                  : DateFormat('dd MMM yyyy', locale).format(fecha!),
+              style: TextStyle(
+                color: fecha == null
+                    ? colorTexto.withValues(alpha: 0.5)
+                    : colorTexto,
+              ),
             ),
           ),
         ),
@@ -130,18 +150,27 @@ class FormularioCarrera extends StatelessWidget {
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.localidadCarrera,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide:
+                  BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return "Obligatorio";
-            if (!RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑçÇ\s'-]+$").hasMatch(value)) return "Solo letras";
+            if (value == null || value.trim().isEmpty) {
+              return context.l10n.obligatorio;
+            }
+            if (!RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑçÇ\s'-]+$")
+                .hasMatch(value)) {
+              return context.l10n.soloLetras;
+            }
             return null;
           },
         ),
@@ -153,14 +182,18 @@ class FormularioCarrera extends StatelessWidget {
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.pais,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide:
+                  BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           dropdownColor: Theme.of(context).colorScheme.surface,
           items: paises.map((pais) {
@@ -172,11 +205,16 @@ class FormularioCarrera extends StatelessWidget {
             }
             return DropdownMenuItem<String>(
               value: pais,
-              child: Text(pais, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+              child: Text(
+                pais,
+                style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface),
+              ),
             );
           }).toList(),
           onChanged: onPaisChanged,
-          validator: (value) => value == null ? "Selecciona un país" : null,
+          validator: (value) =>
+              value == null ? context.l10n.seleccionarPais : null,
         ),
         const SizedBox(height: 15),
 
@@ -188,14 +226,19 @@ class FormularioCarrera extends StatelessWidget {
             style: TextStyle(color: colorTexto),
             decoration: InputDecoration(
               labelText: context.l10n.provincia,
-              labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+              labelStyle:
+                  TextStyle(color: colorTexto.withValues(alpha: 0.8)),
               enabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+                borderSide:
+                    BorderSide(color: colorTexto.withValues(alpha: 0.5)),
               ),
               focusedBorder: UnderlineInputBorder(
                 borderSide: BorderSide(color: colorTexto, width: 2),
               ),
-              errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+              errorStyle: const TextStyle(
+                  color: Color(0xFFB71C1C),
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold),
             ),
             dropdownColor: Theme.of(context).colorScheme.surface,
             items: provincias.map((provincia) {
@@ -207,12 +250,19 @@ class FormularioCarrera extends StatelessWidget {
               }
               return DropdownMenuItem<String>(
                 value: provincia,
-                child: Text(provincia, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+                child: Text(
+                  provincia,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface),
+                ),
               );
             }).toList(),
-            onChanged: paisSeleccionado == 'España' ? onProvinciaChanged : null,
+            onChanged:
+                paisSeleccionado == 'España' ? onProvinciaChanged : null,
             validator: (value) {
-              if (paisSeleccionado == 'España' && value == null) return "Selecciona una provincia";
+              if (paisSeleccionado == 'España' && value == null) {
+                return context.l10n.seleccionarProvincia;
+              }
               return null;
             },
           ),
@@ -225,17 +275,23 @@ class FormularioCarrera extends StatelessWidget {
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.organizador,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide:
+                  BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return "Obligatorio";
+            if (value == null || value.trim().isEmpty) {
+              return context.l10n.obligatorio;
+            }
             return null;
           },
         ),
@@ -247,18 +303,26 @@ class FormularioCarrera extends StatelessWidget {
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.webOficial,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide:
+                  BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: UnderlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return "Obligatorio";
-            if (!RegExp(r'^https?:\/\/.+\..+').hasMatch(value)) return "Formato de URL no válido";
+            if (value == null || value.trim().isEmpty) {
+              return context.l10n.obligatorio;
+            }
+            if (!RegExp(r'^https?:\/\/.+\..+').hasMatch(value)) {
+              return context.l10n.formatoUrlNoValido;
+            }
             return null;
           },
         ),
@@ -271,9 +335,10 @@ class FormularioCarrera extends StatelessWidget {
           style: TextStyle(color: colorTexto),
           decoration: InputDecoration(
             labelText: context.l10n.descripcion,
-            labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+            labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
             enabledBorder: OutlineInputBorder(
-              borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+              borderSide:
+                  BorderSide(color: colorTexto.withValues(alpha: 0.5)),
             ),
             focusedBorder: OutlineInputBorder(
               borderSide: BorderSide(color: colorTexto, width: 2),
@@ -281,10 +346,15 @@ class FormularioCarrera extends StatelessWidget {
             border: OutlineInputBorder(
               borderSide: BorderSide(color: colorTexto),
             ),
-            errorStyle: const TextStyle(color: Color(0xFFB71C1C), fontSize: 13, fontWeight: FontWeight.bold),
+            errorStyle: const TextStyle(
+                color: Color(0xFFB71C1C),
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return "Obligatorio";
+            if (value == null || value.trim().isEmpty) {
+              return context.l10n.obligatorio;
+            }
             return null;
           },
         ),
@@ -295,52 +365,61 @@ class FormularioCarrera extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             context.l10n.competiciones,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: colorTexto),
+            style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: colorTexto),
           ),
         ),
         const SizedBox(height: 10),
 
         SwitchListTile(
-          title: Text(context.l10n.itra, style: TextStyle(color: colorTexto)),
+          title: Text(context.l10n.itra,
+              style: TextStyle(color: colorTexto)),
           value: itra,
           onChanged: onItraChanged,
           activeColor: isDark ? Colors.white : Colores.principal,
           activeTrackColor: isDark ? Colors.white24 : null,
         ),
         SwitchListTile(
-          title: Text(context.l10n.utmb, style: TextStyle(color: colorTexto)),
+          title: Text(context.l10n.utmb,
+              style: TextStyle(color: colorTexto)),
           value: utmb,
           onChanged: onUtmbChanged,
           activeColor: isDark ? Colors.white : Colores.principal,
           activeTrackColor: isDark ? Colors.white24 : null,
         ),
-        
-        // --- CAMPEONATOS DE TRAIL RUNNING (ATLETISMO) ---
+
+        // --- CAMPEONATOS DE TRAIL RUNNING ---
         SwitchListTile(
-          title: Text(context.l10n.campeonatoGaliciaTrail, style: TextStyle(color: colorTexto)),
+          title: Text(context.l10n.campeonatoGaliciaTrail,
+              style: TextStyle(color: colorTexto)),
           value: campeonatoGalicia,
           onChanged: onCampeonatoGaliciaChanged,
           activeColor: isDark ? Colors.white : Colores.principal,
           activeTrackColor: isDark ? Colors.white24 : null,
         ),
         SwitchListTile(
-          title: Text(context.l10n.campeonatoEspanaTrail, style: TextStyle(color: colorTexto)),
+          title: Text(context.l10n.campeonatoEspanaTrail,
+              style: TextStyle(color: colorTexto)),
           value: campeonatoEspana,
           onChanged: onCampeonatoEspanaChanged,
           activeColor: isDark ? Colors.white : Colores.principal,
           activeTrackColor: isDark ? Colors.white24 : null,
         ),
-        
+
         // --- CAMPEONATOS DE MONTAÑA ---
         SwitchListTile(
-          title: Text(context.l10n.campeonatoGaliciaMontana, style: TextStyle(color: colorTexto)),
+          title: Text(context.l10n.campeonatoGaliciaMontana,
+              style: TextStyle(color: colorTexto)),
           value: campeonatoGaliciaMontana,
           onChanged: onCampeonatoGaliciaMontanaChanged,
           activeColor: isDark ? Colors.white : Colores.principal,
           activeTrackColor: isDark ? Colors.white24 : null,
         ),
         SwitchListTile(
-          title: Text(context.l10n.campeonatoEspanaMontana, style: TextStyle(color: colorTexto)),
+          title: Text(context.l10n.campeonatoEspanaMontana,
+              style: TextStyle(color: colorTexto)),
           value: campeonatoEspanaMontana,
           onChanged: onCampeonatoEspanaMontanaChanged,
           activeColor: isDark ? Colors.white : Colores.principal,

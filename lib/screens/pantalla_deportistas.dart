@@ -4,6 +4,7 @@ import '../models/deportista.dart';
 import '../services/deportista_service.dart';
 import '../enums/categoria_trail.dart';
 import '../config/colores.dart';
+import '../utils/responsive.dart';
 import '../widgets/comunes/esqueleto_app.dart';
 import 'pantalla_ficha_deportista.dart';
 import '../utils/extensions.dart';
@@ -79,6 +80,27 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
     'Atletismo',
   ];
 
+  // Traduce únicamente el texto que se muestra.
+  // Los valores originales se mantienen para los filtros y Firebase.
+  String _traducirDeporte(String deporte) {
+    switch (deporte) {
+      case 'Trail Running':
+        return context.l10n.deporteTrailRunning;
+      case 'Triatlón':
+        return context.l10n.deporteTriatlon;
+      case 'Natación':
+        return context.l10n.deporteNatacion;
+      case 'Ciclismo':
+        return context.l10n.deporteCiclismo;
+      case 'BTT':
+        return context.l10n.deporteBtt;
+      case 'Atletismo':
+        return context.l10n.deporteAtletismo;
+      default:
+        return deporte;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -129,11 +151,12 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                   style: TextStyle(color: colorTexto),
                   decoration: InputDecoration(
                     hintText: context.l10n.buscarDeportista,
-                    hintStyle: TextStyle(color: colorTexto.withOpacity(0.6)),
+                    hintStyle: TextStyle(
+                        color: colorTexto.withValues(alpha: 0.6)),
                     prefixIcon: Icon(Icons.search, color: colorTexto),
                     enabledBorder: UnderlineInputBorder(
-                        borderSide:
-                            BorderSide(color: colorTexto.withOpacity(0.5))),
+                        borderSide: BorderSide(
+                            color: colorTexto.withValues(alpha: 0.5))),
                     focusedBorder: UnderlineInputBorder(
                         borderSide: BorderSide(color: colorTexto, width: 2)),
                   ),
@@ -145,7 +168,7 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                 ),
               ),
 
-              // --- FILTROS POR DEPORTE (BOTONES OUTLINED) ---
+              // --- FILTROS POR DEPORTE ---
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Wrap(
@@ -179,8 +202,10 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 6),
                       ),
-                      child:
-                          Text(deporte, style: const TextStyle(fontSize: 12)),
+                      child: Text(
+                        _traducirDeporte(deporte),
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     );
                   }).toList(),
                 ),
@@ -201,7 +226,8 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                       style:
                           TextStyle(color: colorTextoDropdown, fontSize: 14),
                       underline: Container(
-                          height: 1, color: colorTexto.withOpacity(0.5)),
+                          height: 1,
+                          color: colorTexto.withValues(alpha: 0.5)),
                       items: [
                         DropdownMenuItem<CategoriaTrail?>(
                             value: null, child: Text(context.l10n.todas)),
@@ -272,7 +298,8 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                       style:
                           TextStyle(color: colorTextoDropdown, fontSize: 14),
                       underline: Container(
-                          height: 1, color: colorTexto.withOpacity(0.5)),
+                          height: 1,
+                          color: colorTexto.withValues(alpha: 0.5)),
                       items: [
                         DropdownMenuItem(
                             value: "participaciones_desc",
@@ -419,72 +446,80 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                               style: TextStyle(color: colorTexto)));
                     }
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(20),
-                      itemCount: listaDeportistas.length,
-                      itemBuilder: (context, index) {
-                        final deportista = listaDeportistas[index];
-                        final textoCategoria = _traducirCategoriaFavorita(
-                                context, deportista.categoriaFavorita)
-                            .toUpperCase();
-                        return Card(
-                          color: Theme.of(context).colorScheme.surface,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15)),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.all(10),
-                            leading: CircleAvatar(
-                              radius: 25,
-                              backgroundColor: Colores.principal,
-                              backgroundImage: deportista.foto.isNotEmpty
-                                  ? NetworkImage(deportista.foto)
-                                  : null,
-                              child: deportista.foto.isEmpty
-                                  ? const Icon(Icons.person,
-                                      color: Colors.white)
-                                  : null,
-                            ),
-                            title: Text(deportista.nombreCompleto,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface)),
-                            subtitle: Text(
-                              textoCategoria,
-                              style: TextStyle(
-                                  color: Colores.principal, fontSize: 12),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  "${deportista.totalParticipaciones}",
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colores.principal,
-                                      fontSize: 16),
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columnas = Responsive.columnas(context);
+                        const spacing = 10.0;
+                        final ancho = (constraints.maxWidth -
+                                spacing * (columnas - 1)) /
+                            columnas;
+
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.all(20),
+                          child: Wrap(
+                            spacing: spacing,
+                            runSpacing: spacing,
+                            children: listaDeportistas.map((deportista) {
+                              final textoCategoria =
+                                  _traducirCategoriaFavorita(
+                                          context, deportista.categoriaFavorita)
+                                      .toUpperCase();
+                              return SizedBox(
+                                width: ancho,
+                                child: Card(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surface,
+                                  margin: EdgeInsets.zero,
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius:
+                                          BorderRadius.circular(15)),
+                                  child: ListTile(
+                                    contentPadding: const EdgeInsets.all(10),
+                                    leading: CircleAvatar(
+                                      radius: 25,
+                                      backgroundColor: Colores.principal,
+                                      backgroundImage:
+                                          deportista.foto.isNotEmpty
+                                              ? NetworkImage(deportista.foto)
+                                              : null,
+                                      child: deportista.foto.isEmpty
+                                          ? const Icon(Icons.person,
+                                              color: Colors.white)
+                                          : null,
+                                    ),
+                                    title: Text(deportista.nombreCompleto,
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface)),
+                                    subtitle: Text(
+                                      textoCategoria,
+                                      style: TextStyle(
+                                          color: Colores.principal,
+                                          fontSize: 12),
+                                    ),
+                                    // ✅ Solo flecha: el número de participaciones ya está en la ficha
+                                    trailing: Icon(
+                                      Icons.chevron_right,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.5),
+                                    ),
+                                    onTap: () {
+                                      Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                              builder: (context) =>
+                                                  PantallaFichaDeportista(
+                                                      deportista: deportista)));
+                                    },
+                                  ),
                                 ),
-                                const SizedBox(width: 4),
-                                Icon(Icons.directions_run,
-                                    color: Colores.principal, size: 18),
-                                const SizedBox(width: 8),
-                                Icon(Icons.chevron_right,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withOpacity(0.5)),
-                              ],
-                            ),
-                            onTap: () {
-                              Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (context) =>
-                                          PantallaFichaDeportista(
-                                              deportista: deportista)));
-                            },
+                              );
+                            }).toList(),
                           ),
                         );
                       },

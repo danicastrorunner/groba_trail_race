@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/producto.dart';
 import '../models/item_carrito.dart';
 import '../models/pedido.dart';
+import 'auditoria_service.dart';   // ✅ NUEVO
 
 class TiendaService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -125,20 +126,35 @@ class TiendaService {
   // ---------------- PEDIDOS ----------------
 
   Future<void> crearPedido(Pedido pedido) async {
-    // ✅ Transacción: crear pedido + reducir stock + vaciar carrito
+    // ✅ Transacción: leer stocks → crear pedido → reducir stock → vaciar carrito.
+    // IMPORTANTE: TODAS las lecturas (transaction.get) van ANTES de cualquier
+    // escritura (set/update/delete). Si se intercalan, Firestore lanza:
+    // "Transactions require all reads to be executed before all writes".
     await _db.runTransaction((transaction) async {
-      final pedidoRef = _db.collection('pedidos').doc();
-      transaction.set(pedidoRef, pedido.toFirestore());
-
+      // 1️⃣ LECTURAS: leer todos los productos y guardar stock + cantidad
+      final Map<DocumentReference, Map<String, int>> productosLeidos = {};
       for (final item in pedido.items) {
         final productoRef = _db.collection('productos').doc(item.productoId);
         final productoDoc = await transaction.get(productoRef);
         if (productoDoc.exists) {
           final stockActual =
               ((productoDoc.data()?['stock'] ?? 0) as num).toInt();
-          final nuevoStock = (stockActual - item.cantidad).clamp(0, 9999);
-          transaction.update(productoRef, {'stock': nuevoStock});
+          productosLeidos[productoRef] = {
+            'stock': stockActual,
+            'cantidad': item.cantidad,
+          };
         }
+      }
+
+      // 2️⃣ ESCRITURAS: ya no hay más lecturas a partir de aquí
+      final pedidoRef = _db.collection('pedidos').doc();
+      transaction.set(pedidoRef, pedido.toFirestore());
+
+      for (final entry in productosLeidos.entries) {
+        final stockActual = entry.value['stock']!;
+        final cantidad = entry.value['cantidad']!;
+        final nuevoStock = (stockActual - cantidad).clamp(0, 9999);
+        transaction.update(entry.key, {'stock': nuevoStock});
       }
 
       final carritoRef =
@@ -170,10 +186,22 @@ class TiendaService {
   }
 
   Future<void> cambiarEstadoPedido(String pedidoId, String nuevoEstado) async {
-    await _db
-        .collection('pedidos')
-        .doc(pedidoId)
-        .update({'estado': nuevoEstado});
+    final pedidoRef = _db.collection('pedidos').doc(pedidoId);
+    final pedidoDoc = await pedidoRef.get();
+    final estadoAnterior =
+        pedidoDoc.exists ? (pedidoDoc.data()?['estado'] ?? '').toString() : '';
+
+    await pedidoRef.update({'estado': nuevoEstado});
+
+    await AuditoriaService().registrar(
+      accion: 'pedido_estado_cambiado',
+      entidad: 'pedido',
+      entidadId: pedidoId,
+      detalles: {
+        'antes': estadoAnterior,
+        'despues': nuevoEstado,
+      },
+    );
   }
 
   Future<void> reducirStockPedido(Pedido pedido) async {

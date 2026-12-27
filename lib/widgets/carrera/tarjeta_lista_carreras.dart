@@ -49,7 +49,7 @@ class TarjetaListaCarreras extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withOpacity(0.7),
+                        .withValues(alpha: 0.7),
                   ),
                 ),
               ),
@@ -61,10 +61,10 @@ class TarjetaListaCarreras extends StatelessWidget {
               final Color colorEstado;
 
               if (inscritos > 0) {
-                textoEstado = "$inscritos ${context.l10n.inscritosLabel}";
+                textoEstado = context.l10n.cantidadInscritos(inscritos);
                 colorEstado = Colors.green;
               } else {
-                textoEstado = "$interesados ${context.l10n.interesadosLabel}";
+                textoEstado = context.l10n.cantidadInteresados(interesados);
                 colorEstado = Colors.amber;
               }
 

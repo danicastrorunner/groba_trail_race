@@ -25,7 +25,7 @@ class MenuLateral extends StatelessWidget {
 
     return Drawer(
       child: uid == null
-          ? const Center(child: Text("Error al cargar el perfil"))
+          ? Center(child: Text(context.l10n.errorCargarPerfil))
           : FutureBuilder<Deportista?>(
               future: deportistaService.obtenerPorId(uid),
               builder: (context, snapshot) {
@@ -34,7 +34,8 @@ class MenuLateral extends StatelessWidget {
                 }
 
                 if (!snapshot.hasData || snapshot.data == null) {
-                  return const Center(child: Text("Error al cargar el perfil"));
+                  return Center(
+                      child: Text(context.l10n.errorCargarPerfil));
                 }
 
                 final deportista = snapshot.data!;

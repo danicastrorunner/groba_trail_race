@@ -20,7 +20,7 @@ class Mensaje {
     return Mensaje(
       id: doc.id,
       autorId: data['autorId'] ?? '',
-      autorNombre: data['autorNombre'] ?? 'Anónimo',
+      autorNombre: data['autorNombre'] ?? '',
       texto: data['texto'] ?? '',
       fecha: (data['fecha'] as Timestamp).toDate(),
     );

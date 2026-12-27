@@ -1,3 +1,4 @@
+
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -409,7 +410,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
     final image = img.decodeImage(bytes);
 
     if (image == null) {
-      throw Exception("Formato de imagen no válido");
+      throw Exception(context.l10n.formatoImagenNoValido);
     }
 
     img.Image imagenRedimensionada = image;
@@ -520,7 +521,9 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                       onPressed: () => Navigator.pop(context),
                     ),
                     Text(
-                      _esEdicion ? "Editar carrera" : context.l10n.nuevaCarrera,
+                      _esEdicion
+                          ? context.l10n.editarCarrera
+                          : context.l10n.nuevaCarrera,
                       style: TextStyle(
                           color: colorTexto,
                           fontSize: 20,
@@ -545,7 +548,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                                 color: Theme.of(context)
                                     .colorScheme
                                     .surface
-                                    .withOpacity(0.2),
+                                    .withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(15),
                                 border: Border.all(color: colorTexto, width: 2),
                               ),
@@ -599,7 +602,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                               setState(() => _campeonatoEspanaMontana = valor),
                         ),
                         const SizedBox(height: 30),
-                        Divider(color: colorTexto.withOpacity(0.3)),
+                        Divider(color: colorTexto.withValues(alpha: 0.3)),
                         const SizedBox(height: 15),
                         Align(
                           alignment: Alignment.centerLeft,
@@ -612,7 +615,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                           ),
                         ),
                         if (_modalidades.isNotEmpty)
-                          Divider(color: colorTexto.withOpacity(0.3)),
+                          Divider(color: colorTexto.withValues(alpha: 0.3)),
                         for (final modalidad in _modalidades)
                           ListTile(
                             leading:
@@ -628,7 +631,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                             subtitle: Text(
                               "${modalidad.kilometros.toInt()} km · ${modalidad.desnivelPositivo} m+",
                               style: TextStyle(
-                                  color: colorTexto.withOpacity(0.8)),
+                                  color: colorTexto.withValues(alpha: 0.8)),
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -663,7 +666,7 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                           ),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: colorTexto.withOpacity(0.2),
+                            backgroundColor: colorTexto.withValues(alpha: 0.2),
                             foregroundColor: colorTexto,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
@@ -888,7 +891,8 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(_esEdicion
-                                            ? "Carrera actualizada correctamente"
+                                            ? context.l10n
+                                                .carreraActualizadaCorrectamente
                                             : (esAdmin
                                                 ? context.l10n
                                                     .carreraGuardadaPublicada

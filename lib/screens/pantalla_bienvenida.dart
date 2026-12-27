@@ -18,7 +18,7 @@ class PantallaBienvenida extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-             colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
+            colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
           ),
         ),
         child: SafeArea(
@@ -28,56 +28,45 @@ class PantallaBienvenida extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // --- MARCO FINO Y PEGADO PARA EL LOGO ---
                   Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: Theme.of(context).colorScheme.surface, 
-                        width: 2.0, 
+                        color: Theme.of(context).colorScheme.surface,
+                        width: 2.0,
                       ),
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(18),
                       child: Image.asset(
-                        Imagenes.logo, 
-                        height: 120, 
-                        fit: BoxFit.cover, 
+                        Imagenes.logo,
+                        height: 120,
+                        fit: BoxFit.cover,
                       ),
                     ),
                   ),
-                  // ------------------------------------
-
                   const SizedBox(height: 30),
-
-                  // NOMBRE DEL CLUB
                   Text(
                     context.l10n.nombreApp,
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: Colores.fondo, 
+                      color: Colores.fondo,
                       letterSpacing: 1.2,
                     ),
                     textAlign: TextAlign.center,
                   ),
-
                   const SizedBox(height: 15),
-
-                  // LEMA
                   Text(
-                    context.l10n.lema, 
+                    context.l10n.lema,
                     style: TextStyle(
                       fontSize: 18,
                       fontStyle: FontStyle.italic,
-                      color: Colores.fondo.withOpacity(0.9), 
+                      color: Colores.fondo.withValues(alpha: 0.9),
                     ),
                     textAlign: TextAlign.center,
                   ),
-
                   const SizedBox(height: 50),
-
-                  // BOTÓN INICIAR SESIÓN
                   SizedBox(
                     width: double.infinity,
                     height: 50,
@@ -99,14 +88,12 @@ class PantallaBienvenida extends StatelessWidget {
                       },
                       child: Text(
                         context.l10n.iniciarSesion,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 15),
-
-                  // BOTÓN REGISTRARSE
                   SizedBox(
                     width: double.infinity,
                     height: 50,
@@ -128,19 +115,17 @@ class PantallaBienvenida extends StatelessWidget {
                       },
                       child: Text(
                         context.l10n.crearCuenta,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 50),
-
-                  // FOOTER
                   Text(
-                    context.l10n.poweredBy, // <-- CAMBIADO
+                    context.l10n.poweredBy,
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colores.fondo.withOpacity(0.7),
+                      color: Colores.fondo.withValues(alpha: 0.7),
                     ),
                   ),
                 ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../config/colores.dart';
+import '../../utils/extensions.dart';
 
 class LeyendaColores extends StatelessWidget {
   const LeyendaColores({super.key});
@@ -9,13 +10,13 @@ class LeyendaColores extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 12, 
-          height: 12, 
+          width: 12,
+          height: 12,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
         Text(
-          texto, 
+          texto,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurface,
             fontSize: 12,
@@ -28,16 +29,16 @@ class LeyendaColores extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 12, 
-      runSpacing: 8, 
+      spacing: 12,
+      runSpacing: 8,
       children: [
-        _itemLeyenda(context, 'Pontevedra', Colors.red.shade600),
-        _itemLeyenda(context, 'A Coruña', Colors.blue.shade600),
-        _itemLeyenda(context, 'Ourense', Colors.amber.shade600),
-        _itemLeyenda(context, 'Lugo', Colors.green.shade400),
-        _itemLeyenda(context, 'España', Colors.purple.shade600),
-        _itemLeyenda(context, 'Portugal', Colors.green.shade900),
-        _itemLeyenda(context, 'Extranjero', Colors.black),
+        _itemLeyenda(context, context.l10n.filtroPontevedra, Colors.red.shade600),
+        _itemLeyenda(context, context.l10n.filtroACoruna, Colors.blue.shade600),
+        _itemLeyenda(context, context.l10n.filtroOurense, Colors.amber.shade600),
+        _itemLeyenda(context, context.l10n.filtroLugo, Colors.green.shade400),
+        _itemLeyenda(context, context.l10n.espana, Colors.purple.shade600),
+        _itemLeyenda(context, context.l10n.filtroPortugal, Colors.green.shade900),
+        _itemLeyenda(context, context.l10n.filtroExtranjero, Colors.black),
       ],
     );
   }

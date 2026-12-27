@@ -78,6 +78,7 @@ class PantallaMisPedidos extends StatelessWidget {
                       itemCount: pedidos.length,
                       itemBuilder: (context, index) {
                         final pedido = pedidos[index];
+
                         return Card(
                           color: Theme.of(context).colorScheme.surface,
                           margin: const EdgeInsets.only(bottom: 10),
@@ -90,12 +91,12 @@ class PantallaMisPedidos extends StatelessWidget {
                                       .onSurface),
                             ),
                             subtitle: Text(
-                              "${pedido.fecha.day}/${pedido.fecha.month}/${pedido.fecha.year} · ${pedido.total.toStringAsFixed(2)} € · ${pedido.estado}",
+                              "${pedido.fecha.day}/${pedido.fecha.month}/${pedido.fecha.year} · ${pedido.total.toStringAsFixed(2)} € · ${context.l10n.estadoPedidoTraducido(pedido.estado)}",
                               style: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurface
-                                      .withOpacity(0.7)),
+                                      .withValues(alpha: 0.7)),
                             ),
                             children: [
                               ...pedido.items.map(
@@ -110,7 +111,7 @@ class PantallaMisPedidos extends StatelessWidget {
                                   ),
                                   subtitle: Text(
                                     context.l10n.tallaLabel(
-                                      item.talla ?? 'Única',
+                                      item.talla ?? context.l10n.tallaUnica,
                                       item.cantidad,
                                       item.precio.toStringAsFixed(2),
                                     ),
@@ -118,7 +119,7 @@ class PantallaMisPedidos extends StatelessWidget {
                                         color: Theme.of(context)
                                             .colorScheme
                                             .onSurface
-                                            .withOpacity(0.7),
+                                            .withValues(alpha: 0.7),
                                         fontSize: 12),
                                   ),
                                 ),

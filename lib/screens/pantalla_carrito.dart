@@ -95,11 +95,11 @@ class _PantallaCarritoState extends State<PantallaCarrito> {
                                   title: Text(item.nombre, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
                                   subtitle: Text(
                                     context.l10n.tallaLabel(
-                                      item.talla ?? 'Única',
+                                      item.talla ?? context.l10n.tallaUnica,
                                       item.cantidad,
                                       item.precio.toStringAsFixed(2),
                                     ),
-                                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
+                                    style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.7)),
                                   ),
                                   trailing: IconButton(
                                     icon: const Icon(Icons.delete, color: Colors.red),

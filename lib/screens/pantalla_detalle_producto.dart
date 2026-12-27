@@ -106,7 +106,7 @@ class _PantallaDetalleProductoState extends State<PantallaDetalleProducto> {
                               child: Image.network(p.imagenUrl, fit: BoxFit.cover),
                             )
                           : Center(
-                              child: Icon(Icons.image, size: 80, color: colorTexto.withOpacity(0.3)),
+                              child: Icon(Icons.image, size: 80, color: colorTexto.withValues(alpha: 0.3)),
                             ),
                     ),
                     const SizedBox(height: 20),
@@ -126,7 +126,7 @@ class _PantallaDetalleProductoState extends State<PantallaDetalleProducto> {
                     // --- DESCRIPCIÓN ---
                     Text(
                       p.descripcion,
-                      style: TextStyle(fontSize: 16, color: colorTexto.withOpacity(0.8), height: 1.5),
+                      style: TextStyle(fontSize: 16, color: colorTexto.withValues(alpha: 0.8), height: 1.5),
                     ),
                     const SizedBox(height: 20),
 

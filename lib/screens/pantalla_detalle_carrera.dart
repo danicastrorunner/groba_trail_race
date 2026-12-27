@@ -9,14 +9,25 @@ import '../models/inscripcion.dart';
 import '../enums/estado_inscripcion.dart';
 import '../services/deportista_service.dart';
 import '../services/inscripcion_service.dart';
+import '../services/compartir_service.dart';
 import '../utils/extensions.dart';
+import '../utils/responsive.dart';                 // ✅ NUEVO
 import '../widgets/carrera/tablon_anuncios.dart';
+import '../widgets/comunes/boton_favorito.dart';   // ✅ NUEVO
 import 'pantalla_nueva_carrera.dart';
 
 class PantallaDetalleCarrera extends StatefulWidget {
   final Carrera carrera;
 
-  const PantallaDetalleCarrera({super.key, required this.carrera});
+  /// ✅ Si es true, no se muestran los botones de inscripción.
+  /// Útil cuando se abre desde la ficha de otro deportista.
+  final bool soloLectura;
+
+  const PantallaDetalleCarrera({
+    super.key,
+    required this.carrera,
+    this.soloLectura = false,
+  });
 
   @override
   State<PantallaDetalleCarrera> createState() => _PantallaDetalleCarreraState();
@@ -34,7 +45,7 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
   String? _modalidadSeleccionadaId;
   bool _haHabidoCambios = false;
 
-  final List<dynamic> _listaCompaneros = [];
+  final List<Map<String, dynamic>> _listaCompaneros = [];
 
   @override
   void initState() {
@@ -47,13 +58,12 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
   Future<void> _cargarCompaneros() async {
     final lista =
         await _inscripcionService.obtenerNombresInscritos(_carreraActual.id);
-    if (mounted) {
-      setState(() {
-        _listaCompaneros
-          ..clear()
-          ..addAll(lista);
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _listaCompaneros
+        ..clear()
+        ..addAll(lista);
+    });
   }
 
   Future<void> _comprobarEstadoYRol() async {
@@ -68,8 +78,12 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
       esAdmin = _deportistaService.tienePermisosAdmin(deportista);
     } catch (_) {}
 
-    final inscripcion = await _inscripcionService.comprobarInscripcion(
-        usuario!.uid, _carreraActual.id);
+    Inscripcion? inscripcion;
+    if (!widget.soloLectura) {
+      inscripcion = await _inscripcionService.comprobarInscripcion(
+          usuario!.uid, _carreraActual.id);
+    }
+
     if (!mounted) return;
     setState(() {
       _esAdmin = esAdmin;
@@ -133,7 +147,20 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
           children: [
             InteractiveViewer(
               child: Center(
-                child: Image.network(url, fit: BoxFit.contain),
+                child: Image.network(
+                  url,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Center(
+                    child: Icon(Icons.broken_image,
+                        color: Colors.white54, size: 48),
+                  ),
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    );
+                  },
+                ),
               ),
             ),
             IconButton(
@@ -164,12 +191,9 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
         final apellidosLimpios =
             apellidos.replaceAll(' ', '').replaceAll(RegExp(r'[^a-z]'), '');
 
-        String inicialesApellidos = '';
-        if (apellidosLimpios.length >= 4) {
-          inicialesApellidos = apellidosLimpios.substring(0, 4);
-        } else {
-          inicialesApellidos = apellidosLimpios;
-        }
+        final inicialesApellidos = apellidosLimpios.length >= 4
+            ? apellidosLimpios.substring(0, 4)
+            : apellidosLimpios;
 
         aliasDeportista = "$nombreLimpio$inicialesApellidos";
       }
@@ -191,21 +215,20 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
     await _inscripcionService.guardar(nuevaInscripcion);
     await _cargarCompaneros();
 
-    if (mounted) {
-      setState(() {
-        _miInscripcion = nuevaInscripcion;
-        _cargando = false;
-        _haHabidoCambios = true;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(estado == EstadoInscripcion.inscrito
-              ? context.l10n.teHasInscrito
-              : context.l10n.marcadoComoInteresado),
-          backgroundColor: Colors.green,
-        ),
-      );
-    }
+    if (!mounted) return;
+    setState(() {
+      _miInscripcion = nuevaInscripcion;
+      _cargando = false;
+      _haHabidoCambios = true;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(estado == EstadoInscripcion.inscrito
+            ? context.l10n.teHasInscrito
+            : context.l10n.marcadoComoInteresado),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 
   Future<void> _borrarInscripcion() async {
@@ -233,16 +256,15 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
     await _inscripcionService.eliminar(_miInscripcion!.id);
     await _cargarCompaneros();
 
-    if (mounted) {
-      setState(() {
-        _miInscripcion = null;
-        _cargando = false;
-        _haHabidoCambios = true;
-        if (_carreraActual.modalidades.isNotEmpty) {
-          _modalidadSeleccionadaId = _carreraActual.modalidades.first.id;
-        }
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _miInscripcion = null;
+      _cargando = false;
+      _haHabidoCambios = true;
+      if (_carreraActual.modalidades.isNotEmpty) {
+        _modalidadSeleccionadaId = _carreraActual.modalidades.first.id;
+      }
+    });
   }
 
   List<String> _obtenerEtiquetasCompeticion(BuildContext context, Carrera c) {
@@ -273,7 +295,7 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final colorTexto = isDark ? Colors.white : Colores.fondo;
+    final colorTexto = Theme.of(context).colorScheme.onSurface;
     final colorSuperficie = Theme.of(context).colorScheme.surface;
     final colorOnSurface = Theme.of(context).colorScheme.onSurface;
     final c = _carreraActual;
@@ -283,7 +305,7 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
+      onPopInvoked: (didPop) {
         if (didPop) return;
         Navigator.pop(context, _haHabidoCambios);
       },
@@ -321,7 +343,21 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (_esAdmin)
+                      // ✅ NUEVO: botón favorito
+                      BotonFavorito(
+                        carreraId: c.id,
+                        size: 24,
+                        colorActivo: Colors.amber,
+                        colorInactivo: colorTexto,
+                      ),
+                      // ✅ Botón compartir
+                      IconButton(
+                        icon: Icon(Icons.share, color: colorTexto),
+                        tooltip: 'Compartir carrera',
+                        onPressed: () =>
+                            CompartirService().compartirCarrera(c),
+                      ),
+                      if (_esAdmin && !widget.soloLectura)
                         IconButton(
                           icon: Icon(Icons.edit, color: colorTexto),
                           tooltip: "Editar carrera",
@@ -331,371 +367,418 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                   ),
                 ),
                 Expanded(
-                  child: _cargando
-                      ? Center(
-                          child: CircularProgressIndicator(color: colorTexto))
-                      : ListView(
-                          padding: const EdgeInsets.all(20),
-                          children: [
-                            Container(
+                  // ✅ Centrado en pantallas grandes
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: Responsive.anchoMaximoContenido,
+                      ),
+                      child: _cargando
+                          ? Center(
+                              child: CircularProgressIndicator(
+                                  color: colorTexto))
+                          : ListView(
                               padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: colorSuperficie,
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: colorOnSurface.withOpacity(0.1),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 5),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (tieneBanner) ...[
-                                    GestureDetector(
-                                      onTap: () => _verCartelCompleto(
-                                          context, c.bannerUrl!.trim()),
-                                      child: Container(
-                                        height: 240,
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(8),
-                                        decoration: BoxDecoration(
-                                          color:
-                                              colorOnSurface.withOpacity(0.06),
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                        ),
-                                        child: Image.network(
-                                          c.bannerUrl!.trim(),
-                                          fit: BoxFit.contain,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                  ],
-                                  Text(
-                                    c.nombre,
-                                    style: TextStyle(
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.bold,
-                                      color: colorOnSurface,
-                                    ),
-                                  ),
-                                  if (ubicacionTexto.isNotEmpty) ...[
-                                    const SizedBox(height: 10),
-                                    Row(
-                                      children: [
-                                        Icon(Icons.location_on,
-                                            size: 18,
-                                            color: Colores.principal),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            ubicacionTexto,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              color: colorOnSurface
-                                                  .withOpacity(0.75),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    children: [
-                                      Icon(Icons.calendar_today,
-                                          size: 18, color: Colores.principal),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        "${context.l10n.fechaLabel} ${c.fecha.day}/${c.fecha.month}/${c.fecha.year}",
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w500,
-                                          color: colorOnSurface,
-                                        ),
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    color: colorSuperficie,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: colorOnSurface
+                                            .withValues(alpha: 0.1),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 5),
                                       ),
                                     ],
                                   ),
-                                  if (c.organizador.trim().isNotEmpty) ...[
-                                    const SizedBox(height: 8),
-                                    Row(
-                                      children: [
-                                        Icon(Icons.groups,
-                                            size: 18,
-                                            color: Colores.principal),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            "Organizador: ${c.organizador.trim()}",
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              color: colorOnSurface,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (tieneBanner) ...[
+                                        GestureDetector(
+                                          onTap: () => _verCartelCompleto(
+                                              context, c.bannerUrl!.trim()),
+                                          child: Container(
+                                            height: 240,
+                                            width: double.infinity,
+                                            padding:
+                                                const EdgeInsets.all(8),
+                                            decoration: BoxDecoration(
+                                              color: colorOnSurface
+                                                  .withValues(alpha: 0.06),
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                            child: Hero(
+                                              tag: 'banner_${c.id}',
+                                              child: Image.network(
+                                                c.bannerUrl!.trim(),
+                                                fit: BoxFit.contain,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const Center(
+                                                  child: Icon(
+                                                      Icons.broken_image,
+                                                      size: 48),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
+                                        const SizedBox(height: 16),
                                       ],
-                                    ),
-                                  ],
-                                  if (c.descripcion.trim().isNotEmpty) ...[
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      "Descripción",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: colorOnSurface,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      c.descripcion.trim(),
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        height: 1.4,
-                                        color: colorOnSurface.withOpacity(0.85),
-                                      ),
-                                    ),
-                                  ],
-                                  if (etiquetasCompeticion.isNotEmpty) ...[
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      context.l10n.filtroCompeticion,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: colorOnSurface,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: etiquetasCompeticion
-                                          .map((etiqueta) => Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 5),
-                                                decoration: BoxDecoration(
-                                                  color: Colores.principal
-                                                      .withOpacity(0.12),
-                                                  borderRadius:
-                                                      BorderRadius.circular(12),
-                                                ),
-                                                child: Text(
-                                                  etiqueta,
-                                                  style: TextStyle(
-                                                    color: Colores.principal,
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ))
-                                          .toList(),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    context.l10n.distanciasDesniveles,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: colorOnSurface,
-                                    ),
-                                  ),
-                                  if (c.modalidades.isEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 5),
-                                      child: Text(
-                                        "-",
+                                      Text(
+                                        c.nombre,
                                         style: TextStyle(
-                                            color: colorOnSurface
-                                                .withOpacity(0.7)),
-                                      ),
-                                    )
-                                  else
-                                    ...c.modalidades.map((m) {
-                                      final etiquetaModalidad =
-                                          m.nombre.trim().isEmpty
-                                              ? 'Distancia'
-                                              : m.nombre.trim();
-                                      return Padding(
-                                        padding: const EdgeInsets.only(top: 5),
-                                        child: Text(
-                                          "• $etiquetaModalidad : ${m.kilometros} km · ${m.desnivelPositivo} m+",
-                                          style:
-                                              TextStyle(color: colorOnSurface),
-                                        ),
-                                      );
-                                    }),
-                                  if (c.webOficial.trim().isNotEmpty) ...[
-                                    const SizedBox(height: 18),
-                                    ElevatedButton.icon(
-                                      onPressed: () =>
-                                          _abrirEnlace(c.webOficial),
-                                      icon:
-                                          const Icon(Icons.language, size: 18),
-                                      label: const Text("Web oficial"),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colores.principal,
-                                        foregroundColor: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                  const SizedBox(height: 20),
-                                  Text(
-                                    context.l10n.companerosApuntados,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: colorOnSurface,
-                                    ),
-                                  ),
-                                  if (_listaCompaneros.isEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 5),
-                                      child: Text(
-                                        context.l10n.nadieApuntado,
-                                        style: TextStyle(
-                                          color:
-                                              colorOnSurface.withOpacity(0.7),
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.bold,
+                                          color: colorOnSurface,
                                         ),
                                       ),
-                                    ),
-                                  ..._listaCompaneros.map((item) {
-                                    final companero =
-                                        Map<String, dynamic>.from(item as Map);
-                                    final estadoComp = companero['estado'];
-                                    final esInscrito = estadoComp ==
-                                            EstadoInscripcion.inscrito ||
-                                        estadoComp == 'inscrito';
-                                    return Padding(
-                                      padding: const EdgeInsets.only(top: 5),
-                                      child: Row(
+                                      if (ubicacionTexto.isNotEmpty) ...[
+                                        const SizedBox(height: 10),
+                                        Row(
+                                          children: [
+                                            Icon(Icons.location_on,
+                                                size: 18,
+                                                color: Colores.principal),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                ubicacionTexto,
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  color: colorOnSurface
+                                                      .withValues(alpha: 0.75),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                      const SizedBox(height: 8),
+                                      Row(
                                         children: [
-                                          Icon(
-                                            esInscrito
-                                                ? Icons.check_circle
-                                                : Icons.star,
-                                            color: esInscrito
-                                                ? Colors.green
-                                                : Colors.amber,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
+                                          Icon(Icons.calendar_today,
+                                              size: 18,
+                                              color: Colores.principal),
+                                          const SizedBox(width: 6),
                                           Text(
-                                            (companero['nombre'] ?? '')
-                                                .toString(),
+                                            "${context.l10n.fechaLabel} ${c.fecha.day}/${c.fecha.month}/${c.fecha.year}",
                                             style: TextStyle(
+                                              fontSize: 16,
                                               fontWeight: FontWeight.w500,
-                                              color: esInscrito
-                                                  ? Colors.green[800]
-                                                  : Colors.amber[800],
+                                              color: colorOnSurface,
                                             ),
                                           ),
                                         ],
                                       ),
-                                    );
-                                  }),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 30),
-                            if (_miInscripcion == null) ...[
-                              ElevatedButton.icon(
-                                onPressed: () =>
-                                    _apuntarse(EstadoInscripcion.inscrito),
-                                icon: const Icon(Icons.check_circle),
-                                label:
-                                    Text(context.l10n.inscribirmeOficialmente),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: colorSuperficie,
-                                  foregroundColor: Colors.green,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 15),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10)),
-                                  textStyle: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              OutlinedButton.icon(
-                                onPressed: () =>
-                                    _apuntarse(EstadoInscripcion.interesado),
-                                icon: const Icon(Icons.star),
-                                label: Text(context.l10n.meInteresaNoOficial),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: colorTexto,
-                                  side:
-                                      BorderSide(color: colorTexto, width: 2),
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 15),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10)),
-                                  textStyle: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                            ] else ...[
-                              Container(
-                                padding: const EdgeInsets.all(15),
-                                decoration: BoxDecoration(
-                                  color: colorSuperficie,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      _miInscripcion!.estado ==
-                                              EstadoInscripcion.inscrito
-                                          ? Icons.check_circle
-                                          : Icons.star,
-                                      color: _miInscripcion!.estado ==
-                                              EstadoInscripcion.inscrito
-                                          ? Colors.green
-                                          : Colors.amber,
-                                      size: 30,
-                                    ),
-                                    const SizedBox(width: 15),
-                                    Expanded(
-                                      child: Text(
-                                        _miInscripcion!.estado ==
-                                                EstadoInscripcion.inscrito
-                                            ? context.l10n
-                                                .estasInscritoOficialmente
-                                            : context
-                                                .l10n.marcadoComoInteresado,
-                                        style: TextStyle(
+                                      if (c.organizador.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        Row(
+                                          children: [
+                                            Icon(Icons.groups,
+                                                size: 18,
+                                                color: Colores.principal),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                "${context.l10n.organizadorLabel}: ${c.organizador.trim()}",
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  color: colorOnSurface,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                      if (c.descripcion.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          context.l10n.descripcionCarreraLabel,
+                                          style: TextStyle(
                                             fontWeight: FontWeight.bold,
+                                            color: colorOnSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                          c.descripcion.trim(),
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            height: 1.4,
+                                            color: colorOnSurface
+                                                .withValues(alpha: 0.85),
+                                          ),
+                                        ),
+                                      ],
+                                      if (etiquetasCompeticion
+                                          .isNotEmpty) ...[
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          context.l10n.filtroCompeticion,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: colorOnSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: etiquetasCompeticion
+                                              .map((etiqueta) => Container(
+                                                    padding:
+                                                        const EdgeInsets
+                                                            .symmetric(
+                                                            horizontal: 10,
+                                                            vertical: 5),
+                                                    decoration: BoxDecoration(
+                                                      color: Colores.principal
+                                                          .withValues(
+                                                              alpha: 0.12),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              12),
+                                                    ),
+                                                    child: Text(
+                                                      etiqueta,
+                                                      style: TextStyle(
+                                                        color:
+                                                            Colores.principal,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 12,
+                                                      ),
+                                                    ),
+                                                  ))
+                                              .toList(),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        context.l10n.distanciasDesniveles,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: colorOnSurface,
+                                        ),
+                                      ),
+                                      if (c.modalidades.isEmpty)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 5),
+                                          child: Text(
+                                            "-",
+                                            style: TextStyle(
+                                                color: colorOnSurface
+                                                    .withValues(alpha: 0.7)),
+                                          ),
+                                        )
+                                      else
+                                        ...c.modalidades.map((m) {
+                                          final etiquetaModalidad =
+                                              m.nombre.trim().isEmpty
+                                                  ? context.l10n.distanciaLabel
+                                                  : m.nombre.trim();
+                                          return Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 5),
+                                            child: Text(
+                                              "• $etiquetaModalidad : ${m.kilometros} km · ${m.desnivelPositivo} m+",
+                                              style: TextStyle(
+                                                  color: colorOnSurface),
+                                            ),
+                                          );
+                                        }),
+                                      if (c.webOficial.trim().isNotEmpty) ...[
+                                        const SizedBox(height: 18),
+                                        ElevatedButton.icon(
+                                          onPressed: () =>
+                                              _abrirEnlace(c.webOficial),
+                                          icon: const Icon(Icons.language,
+                                              size: 18),
+                                          label: Text(context.l10n.webOficial),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                Colores.principal,
+                                            foregroundColor: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                      const SizedBox(height: 20),
+                                      Text(
+                                        context.l10n.companerosApuntados,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: colorOnSurface,
+                                        ),
+                                      ),
+                                      if (_listaCompaneros.isEmpty)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 5),
+                                          child: Text(
+                                            context.l10n.nadieApuntado,
+                                            style: TextStyle(
+                                              color: colorOnSurface
+                                                  .withValues(alpha: 0.7),
+                                            ),
+                                          ),
+                                        ),
+                                      ..._listaCompaneros.map((companero) {
+                                        final estadoComp = companero['estado'];
+                                        final esInscrito = estadoComp ==
+                                                EstadoInscripcion.inscrito ||
+                                            estadoComp == 'inscrito';
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 5),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                esInscrito
+                                                    ? Icons.check_circle
+                                                    : Icons.star,
+                                                color: esInscrito
+                                                    ? Colors.green
+                                                    : Colors.amber,
+                                                size: 20,
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                (companero['nombre'] ?? '')
+                                                    .toString(),
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w500,
+                                                  color: esInscrito
+                                                      ? Colors.green[800]
+                                                      : Colors.amber[800],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 30),
+                                if (!widget.soloLectura) ...[
+                                  if (_miInscripcion == null) ...[
+                                    ElevatedButton.icon(
+                                      onPressed: () => _apuntarse(
+                                          EstadoInscripcion.inscrito),
+                                      icon: const Icon(Icons.check_circle),
+                                      label: Text(context
+                                          .l10n.inscribirmeOficialmente),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: colorSuperficie,
+                                        foregroundColor: Colors.green,
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 15),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10)),
+                                        textStyle: const TextStyle(
                                             fontSize: 16,
-                                            color: colorOnSurface),
+                                            fontWeight: FontWeight.bold),
                                       ),
                                     ),
+                                    const SizedBox(height: 10),
+                                    OutlinedButton.icon(
+                                      onPressed: () => _apuntarse(
+                                          EstadoInscripcion.interesado),
+                                      icon: const Icon(Icons.star),
+                                      label: Text(
+                                          context.l10n.meInteresaNoOficial),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: colorTexto,
+                                        side: BorderSide(
+                                            color: colorTexto, width: 2),
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 15),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10)),
+                                        textStyle: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ] else ...[
+                                    Builder(builder: (context) {
+                                      final inscripcion = _miInscripcion!;
+                                      final esInscrito = inscripcion.estado ==
+                                          EstadoInscripcion.inscrito;
+                                      return Column(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(15),
+                                            decoration: BoxDecoration(
+                                              color: colorSuperficie,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  esInscrito
+                                                      ? Icons.check_circle
+                                                      : Icons.star,
+                                                  color: esInscrito
+                                                      ? Colors.green
+                                                      : Colors.amber,
+                                                  size: 30,
+                                                ),
+                                                const SizedBox(width: 15),
+                                                Expanded(
+                                                  child: Text(
+                                                    esInscrito
+                                                        ? context.l10n
+                                                            .estasInscritoOficialmente
+                                                        : context.l10n
+                                                            .marcadoComoInteresado,
+                                                    style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 16,
+                                                        color: colorOnSurface),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 15),
+                                          TextButton.icon(
+                                            onPressed: _borrarInscripcion,
+                                            icon: Icon(Icons.delete,
+                                                color: isDark
+                                                    ? Colors.white70
+                                                    : Colors.red),
+                                            label: Text(
+                                                context.l10n
+                                                    .cancelarInscripcionInteres,
+                                                style: TextStyle(
+                                                    color: isDark
+                                                        ? Colors.white70
+                                                        : Colors.red)),
+                                          ),
+                                        ],
+                                      );
+                                    }),
                                   ],
-                                ),
-                              ),
-                              const SizedBox(height: 15),
-                              TextButton.icon(
-                                onPressed: _borrarInscripcion,
-                                icon: Icon(Icons.delete,
-                                    color:
-                                        isDark ? Colors.white70 : Colors.red),
-                                label: Text(
-                                    context.l10n.cancelarInscripcionInteres,
-                                    style: TextStyle(
-                                        color: isDark
-                                            ? Colors.white70
-                                            : Colors.red)),
-                              ),
-                            ],
-                            const SizedBox(height: 30),
-                            TablonAnuncios(carreraId: c.id),
-                            const SizedBox(height: 30),
-                          ],
-                        ),
+                                ],
+                                const SizedBox(height: 30),
+                                TablonAnuncios(carreraId: c.id),
+                                const SizedBox(height: 30),
+                              ],
+                            ),
+                    ),
+                  ),
                 ),
               ],
             ),

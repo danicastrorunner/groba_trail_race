@@ -172,7 +172,39 @@
   "errorExportar": "Erro ao exportar: ",
   "errorModoOscuro": "Modo escuro em desenvolvimento...",
   "errorIdioma": "Alteração de idioma em desenvolvimento...",
-  "errorCargarPerfil": "Erro ao carregar o perfil: ",
+  "errorCargarPerfil": "Erro ao carregar o perfil",
+  "vistaLista": "Vista de lista",
+  "vistaCalendario": "Vista de calendário",
+  "soloFavoritas": "Apenas favoritas",
+  "cantidadInscritos": "{cantidad} inscritos",
+  "@cantidadInscritos": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "cantidadInteresados": "{cantidad} interessados",
+  "@cantidadInteresados": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "cantidadCarreras": "{cantidad} corridas",
+  "@cantidadCarreras": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "eliminarMensaje": "Eliminar mensagem",
+  "desarrolladorLabel": "Programador",
+  "todos": "Todos",
+  "activos": "Ativos",
+  "inactivos": "Inativos",
   "deportistasClub": "Atletas do Clube",
   "buscarDeportista": "Pesquisar por nome...",
   "noHayDeportistas": "Não há atletas registados.",
@@ -216,7 +248,6 @@
   "usuarioLabel": "Utilizador",
   "administradorLabel": "Administrador",
   "superAdministradorLabel": "Super Administrador",
-  "rolCambiadoA": "Função alterada para ",
   "noHayNoticias": "Ainda não há notícias publicadas.",
   "cargarMasNoticias": "Carregar mais notícias",
   "nuevaNoticia": "Nova Notícia",
@@ -327,10 +358,231 @@
   "noTienesPedidos": "Ainda não tens pedidos.",
   "esteDeportistaNoHaComprado": "Este atleta não realizou compras.",
   "comprasDelDeportista": "Compras do Atleta",
-  "verCompras": "Ver compras",
   "administrarTienda": "Administrar Loja",
   "productos": "Produtos",
   "pedidos": "Pedidos",
+  "sonidos": "Sons",
+  "autorAnonimo": "Anónimo",
+  "stock": "Stock",
+  "reportarBugMejora": "Reportar um erro ou sugerir uma melhoria",
+  "ayudanosMejorarApp": "Ajuda-nos a melhorar a aplicação",
+  "panelReportes": "Painel de relatórios",
+  "verReportesBugsMejoras": "Ver relatórios de erros e melhorias",
+  "administracion": "Administração",
+  "gestionUsuarios": "Gestão de utilizadores",
+  "descripcionGestionUsuarios": "Ver, editar, alterar funções ou desativar utilizadores",
+  "logAuditoria": "Registo de auditoria",
+  "descripcionLogAuditoria": "Ver quem fez o quê e quando",
+  "asuntoContactoApp": "Contacto a partir da aplicação Groba Trail Race",
+  "csvNombreCarrera": "Nome da corrida",
+  "csvFecha": "Data",
+  "csvLocalidad": "Localidade",
+  "csvEstado": "Estado",
+  "misReportes": "Meus relatórios",
+  "verMisReportes": "Ver o estado dos teus relatórios",
+  "noTienesReportes": "Ainda não enviaste nenhum relatório.",
+  "estadoPendiente": "Pendente",
+  "estadoEnProceso": "Em processo",
+  "estadoResuelto": "Resolvido",
+  "respuestaDelDesarrollador": "Resposta do desenvolvedor",
+  "textoCompartirCarreras": "As minhas corridas - Groba Trail Race",
+  "rechazarCarrera": "Rejeitar corrida",
+  "confirmarEliminarCarrera": "Eliminar \"{nombre}\"?",
+  "@confirmarEliminarCarrera": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "tallaUnica": "Tamanho único",
+  "errorCrearPedido": "Erro ao criar a encomenda",
+  "deporteTrailRunning": "Trail Running",
+  "deporteTriatlon": "Triatlo",
+  "deporteNatacion": "Natação",
+  "deporteCiclismo": "Ciclismo",
+  "deporteBtt": "BTT",
+  "deporteAtletismo": "Atletismo",
+  "compartirCarreraTooltip": "Partilhar corrida",
+  "editarCarreraTooltip": "Editar corrida",
+  "organizadorLabel": "Organizador",
+  "descripcionCarreraLabel": "Descrição",
+  "distanciaLabel": "Distância",
+  "detallePedido": "Detalhes da encomenda",
+  "estadoPedidoTraducido": "{estado, select, pendiente {Pendente} pagado {Pago} enviado {Enviado} entregado {Entregue} cancelado {Cancelado} other {{estado}}}",
+  "@estadoPedidoTraducido": {
+    "placeholders": {
+      "estado": {
+        "type": "String"
+      }
+    }
+  },
+  "desarrollador": "Programador",
+  "desactivarUsuario": "Desativar utilizador",
+  "activarUsuario": "Ativar utilizador",
+  "confirmarDesactivarUsuario": "Tens a certeza de que queres desativar {nombre}? Não poderá iniciar sessão até o reativares.",
+  "@confirmarDesactivarUsuario": {
+    "placeholders": {
+      "nombre": { "type": "String" }
+    }
+  },
+  "confirmarActivarUsuario": "Tens a certeza de que queres reativar {nombre}?",
+  "@confirmarActivarUsuario": {
+    "placeholders": {
+      "nombre": { "type": "String" }
+    }
+  },
+  "usuarioDesactivado": "Utilizador desativado",
+  "usuarioActivado": "Utilizador ativado",
+  "objetivos": "Objetivos",
+  "inscrito": "Inscrito",
+  "interesado": "Interessado",
+  "historialActividad": "Histórico de atividade",
+  "errorCargarHistorial": "Não foi possível carregar o histórico",
+  "fechaRegistro": "Data de registo",
+  "ultimaSesion": "Última sessão",
+  "numeroCarrerasHistorial": "{count, plural, =0{Nenhuma corrida} =1{1 corrida} other{{count} corridas}}",
+  "@numeroCarrerasHistorial": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "numeroPedidosHistorial": "{count, plural, =0{Nenhuma encomenda} =1{1 encomenda} other{{count} encomendas}}",
+  "@numeroPedidosHistorial": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "verCompras": "Ver compras",
+  "usuarioDesactivadoAviso": "Este utilizador está desativado e não pode iniciar sessão.",
+  "rolTraducido": "{rol, select, usuario {Utilizador} administrador {Administrador} superAdministrador {Superadministrador} desarrollador {Programador} other {{rol}}}",
+  "@rolTraducido": {
+    "placeholders": {
+      "rol": { "type": "String" }
+    }
+  },
+  "opcional": "opcional",
+  "buscarUsuariosHint": "Pesquisar por nome, localidade ou email...",
+  "noUsuariosFiltros": "Não existem utilizadores com esses filtros",
+  "verFicha": "Ver ficha",
+  "desactivar": "Desativar",
+  "activar": "Ativar",
+  "errorCambiarRol": "Erro ao alterar o papel",
+  "errorCambiarEstadoUsuario": "Erro ao alterar o estado do utilizador",
+  "cambiarRolDe": "Alterar o papel de {nombre}",
+  "@cambiarRolDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "rolCambiadoA": "Papel alterado para {rol} de {nombre}",
+  "@rolCambiadoA": {
+    "placeholders": {
+      "rol": {
+        "type": "String"
+      },
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "compartir": "Partilhar",
+  "filtroCarrera": "Corrida",
+  "filtroUsuario": "Utilizador",
+  "filtroPedido": "Encomenda",
+  "noRegistrosAuditoria": "Não existem registos de auditoria",
+  "inicioSesionTitulo": "Início de sessão",
+  "correoElectronico": "Correio eletrónico",
+  "camposObligatorios": "Deve preencher todos os campos",
+  "correoFormatoInvalido": "O formato do correio eletrónico é inválido",
+  "passwordMinimoCaracteres": "A palavra-passe deve ter pelo menos 6 caracteres",
+  "cuentaNoExisteCorreo": "Não existe nenhuma conta com esse correio eletrónico",
+  "passwordIncorrecta": "Palavra-passe incorreta",
+  "cuentaDeshabilitada": "Esta conta foi desativada",
+  "demasiadosIntentos": "Demasiadas tentativas. Tente novamente mais tarde",
+  "sinConexionInternet": "Sem ligação à internet",
+  "errorInesperadoInicioSesion": "Erro inesperado ao iniciar sessão",
+  "editarCarrera": "Editar corrida",
+  "carreraActualizadaCorrectamente": "Corrida atualizada com sucesso",
+  "formatoImagenNoValido": "Formato de imagem inválido",
+  "panelReportesTitulo": "Painel de relatórios",
+  "filtroTodosReportes": "Todos",
+  "estadoPendienteReporte": "Pendente",
+  "estadoEnProcesoReporte": "Em curso",
+  "estadoResueltoReporte": "Resolvido",
+  "noHayReportes": "Não existem relatórios",
+  "eliminarReporteTitulo": "Eliminar relatório",
+  "confirmarEliminarReporte": "Tem a certeza? Esta ação não pode ser desfeita.",
+  "tipoBugReporte": "Erro",
+  "tipoMejoraReporte": "Melhoria",
+  "emailReporteLabel": "Correio eletrónico",
+  "versionReporteLabel": "Versão",
+  "registroTitulo": "Registo",
+  "nombreLabel": "Nome",
+  "apellidosLabel": "Apelido",
+  "confirmarContrasenaLabel": "Confirmar palavra-passe",
+  "introduceNombre": "Introduza o seu nome",
+  "nombreDemasiadoCorto": "O nome é demasiado curto",
+  "introduceApellidos": "Introduza o seu apelido",
+  "apellidosDemasiadoCortos": "O apelido é demasiado curto",
+  "introduceCorreo": "Introduza o seu correio eletrónico",
+  "introduceContrasena": "Introduza uma palavra-passe",
+  "confirmaContrasena": "Confirme a palavra-passe",
+  "contrasenasNoCoinciden": "As palavras-passe não coincidem",
+  "cuentaYaExisteCorreo": "Já existe uma conta com esse correio eletrónico",
+  "contrasenaDebil": "A palavra-passe é demasiado fraca",
+  "registroNoHabilitado": "O registo não está ativado. Contacte o clube",
+  "errorInesperadoRegistrarUsuario": "Erro inesperado ao registar o utilizador",
+  "sonidosSubtitulo": "Reproduzir sons ao concluir ações",
+  "reportarBugMejoraTitulo": "Comunicar um erro ou sugerir uma melhoria",
+  "tipoReporte": "Tipo",
+  "opcionBugReporte": "Erro",
+  "opcionMejoraReporte": "Melhoria",
+  "descripcionReporte": "Descrição",
+  "describeBugMejora": "Descreva o erro ou a melhoria",
+  "descripcionReporteCorta": "A descrição é demasiado curta",
+  "emailReporteOpcional": "Correio eletrónico (opcional)",
+  "podemosResponderte": "Para podermos responder-lhe",
+  "capturaPantallaOpcional": "Captura de ecrã (opcional)",
+  "seleccionarImagenReporte": "Selecionar imagem",
+  "cambiarImagenReporte": "Alterar imagem",
+  "enviarReporte": "Enviar relatório",
+  "graciasReporteEnviado": "Obrigado! Relatório enviado",
+  "errorEnviarReporte": "Erro ao enviar",
+  "compartidoDesdeGrobaTrail": "Partilhado a partir do Groba Trail Team",
+  "asuntoCompartirCarrera": "Corrida: {nombre}",
+  "@asuntoCompartirCarrera": {
+    "placeholders": {
+      "nombre": {}
+    }
+  },
+  "verDetalleCompleto": "Ver detalhes completos",
+  "obligatorio": "Obrigatório",
+  "seleccionarPais": "Selecione um país",
+  "seleccionarProvincia": "Selecione uma província",
+  "formatoUrlNoValido": "Formato de URL inválido",
+  "espana": "Espanha",
+  "enlaceDescargaNoValido": "Ligação de transferência inválida",
+  "noSePudoAbrirEnlaceDescarga": "Não foi possível abrir a ligação de transferência",
+  "nuevaVersionDisponible": "Nova versão disponível",
+  "actualizacionListaDescargar": "Há uma atualização pronta para transferência (v{nuevaVersion}). A tua versão atual é a v{versionActual}.",
+  "@actualizacionListaDescargar": {
+    "placeholders": {
+      "nuevaVersion": {
+        "type": "String"
+      },
+      "versionActual": {
+        "type": "String"
+      }
+    }
+  },
+  "masTarde": "Mais tarde",
+  "descargarApk": "Descarregar APK",
+  "noHayEventosEsteDia": "Não há eventos neste dia",
+  "quitarDeFavoritos": "Remover dos favoritos",
+  "anadirAFavoritos": "Adicionar aos favoritos",
   "comentariosCarrera": "Comentários da corrida",
   "escribeMensaje": "Escreve uma mensagem (máx. 280 caracteres)...",
   "noHayComentarios": "Ainda não há comentários. ¡Sê o primeiro a escrever!",

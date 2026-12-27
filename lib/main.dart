@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // --- IMPORTS PARA IDIOMAS Y COLORES ---
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -14,6 +15,8 @@ import 'firebase_options.dart';
 import 'screens/pantalla_bienvenida.dart';
 import 'screens/pantalla_principal.dart';
 import 'services/notificacion_service.dart';
+import 'services/sonido_service.dart';
+import 'services/deportista_service.dart';
 
 // ==========================================
 // GESTOR GLOBAL DE IDIOMA Y TEMA
@@ -36,7 +39,13 @@ class AppSettings {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting();
+
+  // Inicializar los datos de fechas de los cuatro idiomas.
+  await initializeDateFormatting('es', null);
+  await initializeDateFormatting('gl', null);
+  await initializeDateFormatting('pt', null);
+  await initializeDateFormatting('en', null);
+
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -45,6 +54,10 @@ void main() async {
   final notificacionService = NotificacionService();
   await notificacionService.inicializar();
   notificacionService.escucharNotificaciones();
+  // ----------------------------------
+
+  // --- INICIALIZAR SONIDOS ---
+  await SonidoService().inicializar();
   // ----------------------------------
 
   runApp(const MiAplicacion());
@@ -75,10 +88,10 @@ class MiAplicacion extends StatelessWidget {
                 GlobalCupertinoLocalizations.delegate,
               ],
               supportedLocales: const [
-                Locale('es'), // Español
-                Locale('gl'), // Gallego
-                Locale('pt'), // Portugués
-                Locale('en'), // Inglés
+                Locale('es'),
+                Locale('gl'),
+                Locale('pt'),
+                Locale('en'),
               ],
 
               // --- CONFIGURACIÓN DEL TEMA (MODO OSCURO) ---
@@ -92,7 +105,7 @@ class MiAplicacion extends StatelessWidget {
                 brightness: Brightness.dark,
               ),
 
-              // --- TU LÓGICA DE NAVEGACIÓN ORIGINAL ---
+              // --- NAVEGACIÓN ---
               home: StreamBuilder<User?>(
                 stream: FirebaseAuth.instance.authStateChanges(),
                 builder: (context, snapshot) {
@@ -105,7 +118,11 @@ class MiAplicacion extends StatelessWidget {
                   }
 
                   if (snapshot.hasData) {
-                    return const PantallaPrincipal();
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      SonidoService().reproducir(SonidoApp.entrada);
+                    });
+
+                    return _VerificarActivo(user: snapshot.data!);
                   }
 
                   return const PantallaBienvenida();
@@ -114,6 +131,47 @@ class MiAplicacion extends StatelessWidget {
             );
           },
         );
+      },
+    );
+  }
+}
+
+// ==========================================
+// Verificar si el usuario está activo
+// ==========================================
+class _VerificarActivo extends StatelessWidget {
+  final User user;
+  const _VerificarActivo({required this.user});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<DocumentSnapshot>(
+      future: FirebaseFirestore.instance
+          .collection('usuarios')
+          .doc(user.uid)
+          .get(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final data = snapshot.data?.data() as Map<String, dynamic>?;
+        final activo = data?['activo'] ?? true;
+
+        if (!activo) {
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            await FirebaseAuth.instance.signOut();
+          });
+          return const PantallaBienvenida();
+        }
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          DeportistaService().actualizarUltimaSesion();
+        });
+
+        return const PantallaPrincipal();
       },
     );
   }

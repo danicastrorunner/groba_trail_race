@@ -364,7 +364,7 @@ class _TarjetaNoticia extends StatelessWidget {
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
-                            .withOpacity(0.5)),
+                            .withValues(alpha: 0.5)),
                     onSelected: (value) {
                       if (value == 'editar') onEditar();
                       if (value == 'eliminar') onEliminar();
@@ -388,14 +388,14 @@ class _TarjetaNoticia extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withOpacity(0.6)),
+                        .withValues(alpha: 0.6)),
                 const SizedBox(width: 5),
                 Text(fechaFormateada,
                     style: TextStyle(
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
-                            .withOpacity(0.6),
+                            .withValues(alpha: 0.6),
                         fontSize: 12)),
                 const SizedBox(width: 15),
                 Icon(Icons.person,
@@ -403,10 +403,17 @@ class _TarjetaNoticia extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurface
-                        .withOpacity(0.6)),
+                        .withValues(alpha: 0.6)),
                 const SizedBox(width: 5),
-                Text(noticia.autor,
-                    style: TextStyle(color: Colores.principal, fontSize: 12)),
+                Text(
+                  noticia.autor.isEmpty
+                      ? context.l10n.autorAnonimo
+                      : noticia.autor,
+                  style: TextStyle(
+                    color: Colores.principal,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
             const Divider(height: 30),

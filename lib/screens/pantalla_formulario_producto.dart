@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -12,10 +13,12 @@ class PantallaFormularioProducto extends StatefulWidget {
   const PantallaFormularioProducto({super.key, this.productoAEditar});
 
   @override
-  State<PantallaFormularioProducto> createState() => _PantallaFormularioProductoState();
+  State<PantallaFormularioProducto> createState() =>
+      _PantallaFormularioProductoState();
 }
 
-class _PantallaFormularioProductoState extends State<PantallaFormularioProducto> {
+class _PantallaFormularioProductoState
+    extends State<PantallaFormularioProducto> {
   final _formKey = GlobalKey<FormState>();
   final TiendaService _tiendaService = TiendaService();
 
@@ -31,22 +34,40 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
   bool _activo = true;
   bool _isLoading = false;
 
-  final List<String> _opcionesPublico = ['hombre', 'mujer', 'niños', 'unisex'];
-  final List<String> _opcionesTipo = ['camisetas', 'pantalones', 'accesorios'];
+  final List<String> _opcionesPublico = [
+    'hombre',
+    'mujer',
+    'niños',
+    'unisex'
+  ];
+
+  final List<String> _opcionesTipo = [
+    'camisetas',
+    'pantalones',
+    'accesorios'
+  ];
 
   @override
   void initState() {
     super.initState();
     final p = widget.productoAEditar;
     _nombreController = TextEditingController(text: p?.nombre ?? '');
-    _descripcionController = TextEditingController(text: p?.descripcion ?? '');
-    _precioController = TextEditingController(text: p?.precio.toString() ?? '');
-    _stockController = TextEditingController(text: p?.stock.toString() ?? '');
-    _imagenUrlController = TextEditingController(text: p?.imagenUrl ?? '');
-    _tallasController = TextEditingController(text: p?.tallas.join(', ') ?? '');
+    _descripcionController =
+        TextEditingController(text: p?.descripcion ?? '');
+    _precioController =
+        TextEditingController(text: p?.precio.toString() ?? '');
+    _stockController =
+        TextEditingController(text: p?.stock.toString() ?? '');
+    _imagenUrlController =
+        TextEditingController(text: p?.imagenUrl ?? '');
+    _tallasController =
+        TextEditingController(text: p?.tallas.join(', ') ?? '');
 
     // --- SI EL PRODUCTO YA ES UNISEX, MARCAMOS "unisex" ---
-    if (p != null && p.publico.contains('hombre') && p.publico.contains('mujer') && p.publico.contains('niños')) {
+    if (p != null &&
+        p.publico.contains('hombre') &&
+        p.publico.contains('mujer') &&
+        p.publico.contains('niños')) {
       _publicoSeleccionado = ['unisex'];
     } else {
       _publicoSeleccionado = List.from(p?.publico ?? []);
@@ -65,6 +86,38 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
     _imagenUrlController.dispose();
     _tallasController.dispose();
     super.dispose();
+  }
+
+  // Traduce únicamente el texto visible.
+  // Los valores originales se conservan para Firebase.
+  String _traducirPublico(String publico) {
+    switch (publico) {
+      case 'hombre':
+        return context.l10n.publicoHombre;
+      case 'mujer':
+        return context.l10n.publicoMujer;
+      case 'niños':
+        return context.l10n.publicoNinos;
+      case 'unisex':
+        return context.l10n.publicoUnisex;
+      default:
+        return publico;
+    }
+  }
+
+  // Traduce únicamente el texto visible.
+  // Los valores originales se conservan para Firebase.
+  String _traducirTipo(String tipo) {
+    switch (tipo) {
+      case 'camisetas':
+        return context.l10n.tipoCamisetas;
+      case 'pantalones':
+        return context.l10n.tipoPantalones;
+      case 'accesorios':
+        return context.l10n.tipoAccesorios;
+      default:
+        return tipo;
+    }
   }
 
   Future<void> _guardar() async {
@@ -118,7 +171,10 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("${context.l10n.errorGuardarProducto}$e"), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text("${context.l10n.errorGuardarProducto}$e"),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -145,7 +201,10 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     IconButton(
@@ -153,13 +212,18 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
                       onPressed: () => Navigator.pop(context),
                     ),
                     Text(
-                      esEdicion ? context.l10n.editarProducto : context.l10n.anadirProducto,
-                      style: TextStyle(color: colorTexto, fontSize: 20, fontWeight: FontWeight.bold),
+                      esEdicion
+                          ? context.l10n.editarProducto
+                          : context.l10n.anadirProducto,
+                      style: TextStyle(
+                        color: colorTexto,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ],
                 ),
               ),
-
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
@@ -168,25 +232,60 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _crearCampo(context.l10n.nombreProducto, _nombreController, colorTexto),
+                        _crearCampo(
+                          context.l10n.nombreProducto,
+                          _nombreController,
+                          colorTexto,
+                        ),
                         const SizedBox(height: 15),
-                        _crearCampo(context.l10n.descripcionProducto, _descripcionController, colorTexto, maxLines: 3),
+                        _crearCampo(
+                          context.l10n.descripcionProducto,
+                          _descripcionController,
+                          colorTexto,
+                          maxLines: 3,
+                        ),
                         const SizedBox(height: 15),
-                        _crearCampo(context.l10n.precioProducto, _precioController, colorTexto, keyboardType: TextInputType.number),
+                        _crearCampo(
+                          context.l10n.precioProducto,
+                          _precioController,
+                          colorTexto,
+                          keyboardType: TextInputType.number,
+                        ),
                         const SizedBox(height: 15),
-                        _crearCampo(context.l10n.stockProducto, _stockController, colorTexto, keyboardType: TextInputType.number),
+                        _crearCampo(
+                          context.l10n.stockProducto,
+                          _stockController,
+                          colorTexto,
+                          keyboardType: TextInputType.number,
+                        ),
                         const SizedBox(height: 15),
-                        _crearCampo(context.l10n.imagenUrlProducto, _imagenUrlController, colorTexto, obligatorio: false),
+                        _crearCampo(
+                          context.l10n.imagenUrlProducto,
+                          _imagenUrlController,
+                          colorTexto,
+                          obligatorio: false,
+                        ),
                         const SizedBox(height: 15),
-                        _crearCampo(context.l10n.tallasProducto, _tallasController, colorTexto, obligatorio: false),
+                        _crearCampo(
+                          context.l10n.tallasProducto,
+                          _tallasController,
+                          colorTexto,
+                          obligatorio: false,
+                        ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.publicoProducto, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(
+                          context.l10n.publicoProducto,
+                          style: TextStyle(
+                            color: colorTexto,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 5),
                         Wrap(
                           spacing: 8,
                           children: _opcionesPublico.map((op) {
-                            final seleccionado = _publicoSeleccionado.contains(op);
+                            final seleccionado =
+                                _publicoSeleccionado.contains(op);
                             return OutlinedButton(
                               onPressed: () {
                                 setState(() {
@@ -198,22 +297,35 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
                                 });
                               },
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: seleccionado ? Colores.principal : Colors.transparent,
-                                foregroundColor: seleccionado ? Colors.white : colorTexto,
-                                side: BorderSide(color: seleccionado ? Colores.principal : colorTexto),
+                                backgroundColor: seleccionado
+                                    ? Colores.principal
+                                    : Colors.transparent,
+                                foregroundColor:
+                                    seleccionado ? Colors.white : colorTexto,
+                                side: BorderSide(
+                                  color: seleccionado
+                                      ? Colores.principal
+                                      : colorTexto,
+                                ),
                               ),
-                              child: Text(op),
+                              child: Text(_traducirPublico(op)),
                             );
                           }).toList(),
                         ),
                         const SizedBox(height: 20),
-
-                        Text(context.l10n.tipoProducto, style: TextStyle(color: colorTexto, fontWeight: FontWeight.bold)),
+                        Text(
+                          context.l10n.tipoProducto,
+                          style: TextStyle(
+                            color: colorTexto,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 5),
                         Wrap(
                           spacing: 8,
                           children: _opcionesTipo.map((op) {
-                            final seleccionado = _tipoSeleccionado.contains(op);
+                            final seleccionado =
+                                _tipoSeleccionado.contains(op);
                             return OutlinedButton(
                               onPressed: () {
                                 setState(() {
@@ -225,37 +337,63 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
                                 });
                               },
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: seleccionado ? Colores.principal : Colors.transparent,
-                                foregroundColor: seleccionado ? Colors.white : colorTexto,
-                                side: BorderSide(color: seleccionado ? Colores.principal : colorTexto),
+                                backgroundColor: seleccionado
+                                    ? Colores.principal
+                                    : Colors.transparent,
+                                foregroundColor:
+                                    seleccionado ? Colors.white : colorTexto,
+                                side: BorderSide(
+                                  color: seleccionado
+                                      ? Colores.principal
+                                      : colorTexto,
+                                ),
                               ),
-                              child: Text(op),
+                              child: Text(_traducirTipo(op)),
                             );
                           }).toList(),
                         ),
                         const SizedBox(height: 20),
-
                         SwitchListTile(
-                          title: Text(context.l10n.activoProducto, style: TextStyle(color: colorTexto)),
+                          title: Text(
+                            context.l10n.activoProducto,
+                            style: TextStyle(color: colorTexto),
+                          ),
                           value: _activo,
-                          onChanged: (val) => setState(() => _activo = val),
-                          activeColor: isDark ? Colors.white : Colores.principal,
+                          onChanged: (val) =>
+                              setState(() => _activo = val),
+                          activeColor:
+                              isDark ? Colors.white : Colores.principal,
                         ),
                         const SizedBox(height: 30),
-
                         SizedBox(
                           width: double.infinity,
                           height: 50,
                           child: ElevatedButton(
                             onPressed: _isLoading ? null : _guardar,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: isDark ? Colors.white : Colores.fondo,
-                              foregroundColor: isDark ? Colors.black : Colores.principal,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              backgroundColor:
+                                  isDark ? Colors.white : Colores.fondo,
+                              foregroundColor:
+                                  isDark ? Colors.black : Colores.principal,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
                             child: _isLoading
-                                ? CircularProgressIndicator(color: isDark ? Colors.black : Colores.principal)
-                                : Text(esEdicion ? context.l10n.guardarCambios : context.l10n.anadirProducto, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                ? CircularProgressIndicator(
+                                    color: isDark
+                                        ? Colors.black
+                                        : Colores.principal,
+                                  )
+                                : Text(
+                                    esEdicion
+                                        ? context.l10n.guardarCambios
+                                        : context.l10n.anadirProducto,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                           ),
                         ),
                       ],
@@ -270,19 +408,39 @@ class _PantallaFormularioProductoState extends State<PantallaFormularioProducto>
     );
   }
 
-  Widget _crearCampo(String label, TextEditingController controller, Color colorTexto, {TextInputType? keyboardType, int maxLines = 1, bool obligatorio = true}) {
+  Widget _crearCampo(
+    String label,
+    TextEditingController controller,
+    Color colorTexto, {
+    TextInputType? keyboardType,
+    int maxLines = 1,
+    bool obligatorio = true,
+  }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
       style: TextStyle(color: colorTexto),
       decoration: InputDecoration(
-        labelText: label + (obligatorio ? "" : " (opcional)"),
-        labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
-        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: colorTexto.withOpacity(0.5))),
-        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: colorTexto, width: 2)),
+        labelText: label +
+            (obligatorio ? "" : " (${context.l10n.opcional})"),
+        labelStyle: TextStyle(
+          color: colorTexto.withValues(alpha: 0.8),
+        ),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(
+            color: colorTexto.withValues(alpha: 0.5),
+          ),
+        ),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: colorTexto, width: 2),
+        ),
       ),
-      validator: obligatorio ? (value) => value == null || value.trim().isEmpty ? context.l10n.campoObligatorio : null : null,
+      validator: obligatorio
+          ? (value) => value == null || value.trim().isEmpty
+              ? context.l10n.campoObligatorio
+              : null
+          : null,
     );
   }
 }

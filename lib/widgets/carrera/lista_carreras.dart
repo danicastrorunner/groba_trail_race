@@ -72,7 +72,7 @@ class _ListaCarrerasState extends State<ListaCarreras> {
                 child: FilaCarrera(
                   carrera: carrera,
                   textoEstado: context.l10n.verInformacion, 
-                  colorEstado: Theme.of(context).colorScheme.onSurface.withOpacity(0.6), 
+                  colorEstado: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6), 
                 ),
               ),
             );

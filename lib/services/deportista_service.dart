@@ -5,8 +5,10 @@ import '../enums/categoria_trail.dart';
 import '../enums/rol_usuario.dart';
 import '../models/carrera.dart';
 import '../models/deportista.dart';
+import '../models/pedido.dart';
 import '../utils/extensions.dart';
 import '../utils/traducciones_enums.dart';
+import 'auditoria_service.dart';   // ✅ NUEVO
 
 class DeportistaService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -32,7 +34,13 @@ class DeportistaService {
     return deportista?.rol == RolUsuario.superAdministrador;
   }
 
-  // ✅ Query en lugar de CollectionReference
+  Future<bool> esDesarrolladorActual() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return false;
+    final deportista = await obtenerPorId(uid);
+    return deportista?.rol == RolUsuario.desarrollador;
+  }
+
   Future<List<Deportista>> obtenerTodos({bool soloActivos = false}) async {
     Query<Map<String, dynamic>> query = _firestore.collection('usuarios');
     if (soloActivos) {
@@ -42,7 +50,6 @@ class DeportistaService {
     return snapshot.docs.map((doc) => Deportista.fromFirestore(doc)).toList();
   }
 
-  // ✅ Query en lugar de CollectionReference
   Stream<List<Deportista>> streamTodos({bool soloActivos = false}) {
     Query<Map<String, dynamic>> query = _firestore.collection('usuarios');
     if (soloActivos) {
@@ -54,7 +61,6 @@ class DeportistaService {
         );
   }
 
-  // ✅ Tipado explícito
   Future<Map<String, dynamic>> obtenerDeportistasPaginados({
     int limite = 15,
     DocumentSnapshot? ultimoDocumento,
@@ -191,10 +197,24 @@ class DeportistaService {
     });
   }
 
+  // ✅ AUDITORÍA: cambio de rol
   Future<void> actualizarRol(String deportistaId, RolUsuario nuevoRol) async {
+    final anterior = await obtenerPorId(deportistaId);
+    final rolAnterior = anterior?.rol.name ?? 'desconocido';
+
     await _firestore.collection('usuarios').doc(deportistaId).update({
       'rol': nuevoRol.name,
     });
+
+    await AuditoriaService().registrar(
+      accion: 'rol_cambiado',
+      entidad: 'usuario',
+      entidadId: deportistaId,
+      detalles: {
+        'antes': rolAnterior,
+        'despues': nuevoRol.name,
+      },
+    );
   }
 
   Future<Deportista?> cambiarRolYRecargar(
@@ -208,7 +228,8 @@ class DeportistaService {
   bool tienePermisosAdmin(Deportista? deportista) {
     if (deportista == null) return false;
     return deportista.rol == RolUsuario.administrador ||
-        deportista.rol == RolUsuario.superAdministrador;
+        deportista.rol == RolUsuario.superAdministrador ||
+        deportista.rol == RolUsuario.desarrollador;
   }
 
   String normalizarClaveCategoria(dynamic valor) {
@@ -246,5 +267,144 @@ class DeportistaService {
       default:
         return clave;
     }
+  }
+
+  // ============================================
+  // GESTIÓN DE USUARIOS (desarrollador / superAdmin)
+  // ============================================
+
+  // ✅ AUDITORÍA: desactivar
+  Future<void> desactivarDeportista(String deportistaId) async {
+    await _firestore.collection('usuarios').doc(deportistaId).update({
+      'activo': false,
+    });
+    await AuditoriaService().registrar(
+      accion: 'usuario_desactivado',
+      entidad: 'usuario',
+      entidadId: deportistaId,
+    );
+  }
+
+  // ✅ AUDITORÍA: activar
+  Future<void> activarDeportista(String deportistaId) async {
+    await _firestore.collection('usuarios').doc(deportistaId).update({
+      'activo': true,
+    });
+    await AuditoriaService().registrar(
+      accion: 'usuario_activado',
+      entidad: 'usuario',
+      entidadId: deportistaId,
+    );
+  }
+
+  bool puedeGestionarUsuarios(Deportista? deportista) {
+    if (deportista == null) return false;
+    return deportista.rol == RolUsuario.desarrollador ||
+        deportista.rol == RolUsuario.superAdministrador;
+  }
+
+  bool puedeGestionarA(Deportista? actual, Deportista? otro) {
+    if (actual == null || otro == null) return false;
+    if (puedeGestionarUsuarios(actual)) return true;
+    return actual.id == otro.id;
+  }
+
+  String? obtenerActualId() => _auth.currentUser?.uid;
+
+  // ============================================
+  // HISTORIAL DE ACTIVIDAD
+  // ============================================
+
+  Future<void> actualizarUltimaSesion() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null || uid.isEmpty) return;
+    try {
+      await _firestore.collection('usuarios').doc(uid).update({
+        'ultimaSesion': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('Error actualizando ultimaSesion: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> obtenerHistorial(String deportistaId) async {
+    final deportista = await obtenerPorId(deportistaId);
+    if (deportista == null) {
+      return {
+        'fechaRegistro': null,
+        'ultimaSesion': null,
+        'carrerasInscritas': <Map<String, dynamic>>[],
+        'pedidos': <Pedido>[],
+      };
+    }
+
+    final inscripciones = await _firestore
+        .collection('inscripciones')
+        .where('usuarioId', isEqualTo: deportistaId)
+        .get();
+
+    final carrerasInscritas = <Map<String, dynamic>>[];
+    final cacheCarreras = <String, Carrera>{};
+
+    for (final doc in inscripciones.docs) {
+      final data = doc.data();
+      final carreraId = (data['carreraId'] ?? '').toString().trim();
+      if (carreraId.isEmpty) continue;
+
+      final estado = (data['estado'] ?? '').toString().trim().toLowerCase();
+      final modalidadId =
+          (data['modalidadId'] ?? data['idModalidad'] ?? '').toString().trim();
+
+      if (estado != 'inscrito') continue;
+
+      Carrera? carrera = cacheCarreras[carreraId];
+      if (carrera == null) {
+        final carreraDoc =
+            await _firestore.collection('carreras').doc(carreraId).get();
+        if (carreraDoc.exists) {
+          carrera = Carrera.fromFirestore(carreraDoc);
+          cacheCarreras[carreraId] = carrera;
+        }
+      }
+      if (carrera == null) continue;
+
+      String nombreModalidad = '';
+      if (modalidadId.isNotEmpty) {
+        for (final mod in carrera.modalidades) {
+          if (mod.id == modalidadId) {
+            nombreModalidad =
+                mod.nombre.isNotEmpty ? mod.nombre : "${mod.kilometros} km";
+            break;
+          }
+        }
+      }
+
+      carrerasInscritas.add({
+        'carrera': carrera,
+        'modalidad': nombreModalidad,
+        'estado': estado,
+      });
+    }
+
+    carrerasInscritas.sort((a, b) => (b['carrera'] as Carrera)
+        .fecha
+        .compareTo((a['carrera'] as Carrera).fecha));
+
+    final pedidosSnap = await _firestore
+        .collection('pedidos')
+        .where('usuarioId', isEqualTo: deportistaId)
+        .get();
+
+    final pedidos = pedidosSnap.docs
+        .map((doc) => Pedido.fromFirestore(doc))
+        .toList()
+      ..sort((a, b) => b.fecha.compareTo(a.fecha));
+
+    return {
+      'fechaRegistro': deportista.fechaRegistro,
+      'ultimaSesion': deportista.ultimaSesion,
+      'carrerasInscritas': carrerasInscritas,
+      'pedidos': pedidos,
+    };
   }
 }

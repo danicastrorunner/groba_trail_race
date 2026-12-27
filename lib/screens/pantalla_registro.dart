@@ -1,5 +1,9 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
+import '../config/colores.dart';
+import '../utils/extensions.dart';
 
 class PantallaRegistro extends StatefulWidget {
   const PantallaRegistro({super.key});
@@ -9,12 +13,17 @@ class PantallaRegistro extends StatefulWidget {
 }
 
 class _PantallaRegistroState extends State<PantallaRegistro> {
+  final _formKey = GlobalKey<FormState>();
   final TextEditingController nombreController = TextEditingController();
   final TextEditingController apellidosController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmarPasswordController =
       TextEditingController();
+
+  bool _cargando = false;
+  bool _mostrarPassword = false;
+  bool _mostrarConfirmarPassword = false;
 
   @override
   void dispose() {
@@ -26,129 +35,344 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
     super.dispose();
   }
 
+  // --- VALIDACIONES ---
+  String? _validarNombre(String? valor) {
+    if (valor == null || valor.trim().isEmpty) {
+      return context.l10n.introduceNombre;
+    }
+    if (valor.trim().length < 2) {
+      return context.l10n.nombreDemasiadoCorto;
+    }
+    return null;
+  }
+
+  String? _validarApellidos(String? valor) {
+    if (valor == null || valor.trim().isEmpty) {
+      return context.l10n.introduceApellidos;
+    }
+    if (valor.trim().length < 2) {
+      return context.l10n.apellidosDemasiadoCortos;
+    }
+    return null;
+  }
+
+  String? _validarEmail(String? valor) {
+    if (valor == null || valor.trim().isEmpty) {
+      return context.l10n.introduceCorreo;
+    }
+    final regex = RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,}$');
+    if (!regex.hasMatch(valor.trim())) {
+      return context.l10n.correoFormatoInvalido;
+    }
+    return null;
+  }
+
+  String? _validarPassword(String? valor) {
+    if (valor == null || valor.isEmpty) {
+      return context.l10n.introduceContrasena;
+    }
+    if (valor.length < 6) {
+      return context.l10n.passwordMinimoCaracteres;
+    }
+    return null;
+  }
+
+  String? _validarConfirmarPassword(String? valor) {
+    if (valor == null || valor.isEmpty) {
+      return context.l10n.confirmaContrasena;
+    }
+    if (valor != passwordController.text) {
+      return context.l10n.contrasenasNoCoinciden;
+    }
+    return null;
+  }
+
   Future<void> registrarUsuario() async {
-    if (nombreController.text.trim().isEmpty ||
-        apellidosController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty ||
-        passwordController.text.isEmpty ||
-        confirmarPasswordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Debes rellenar todos los campos"),
-        ),
-      );
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
-    if (passwordController.text != confirmarPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Las contraseñas no coinciden"),
-        ),
-      );
-      return;
-    }
-
-    if (passwordController.text.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("La contraseña debe tener al menos 6 caracteres"),
-        ),
-      );
-      return;
-    }
+    setState(() => _cargando = true);
 
     try {
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      // 1. Crear usuario en Firebase Auth
+      final credencial =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
 
+      // 2. Actualizar el perfil con el nombre
+      await credencial.user?.updateDisplayName(
+        '${nombreController.text.trim()} ${apellidosController.text.trim()}',
+      );
+
       if (!mounted) return;
-
       Navigator.pop(context);
-
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
+      String mensaje;
+      switch (e.code) {
+        case 'email-already-in-use':
+          mensaje = context.l10n.cuentaYaExisteCorreo;
+          break;
+        case 'invalid-email':
+          mensaje = context.l10n.correoFormatoInvalido;
+          break;
+        case 'weak-password':
+          mensaje = context.l10n.contrasenaDebil;
+          break;
+        case 'operation-not-allowed':
+          mensaje = context.l10n.registroNoHabilitado;
+          break;
+        case 'network-request-failed':
+          mensaje = context.l10n.sinConexionInternet;
+          break;
+        default:
+          mensaje = e.message ?? context.l10n.errorRegistrarUsuario;
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message ?? "Error al registrar el usuario"),
+          content: Text(mensaje),
+          backgroundColor: Colors.red.shade700,
         ),
       );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.errorInesperadoRegistrarUsuario),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _cargando = false);
     }
+  }
+
+  /// Construye un TextFormField con el estilo de la app.
+  Widget _campoTexto({
+    required TextEditingController controller,
+    required String label,
+    required IconData icono,
+    required String? Function(String?) validator,
+    bool obscureText = false,
+    TextInputType keyboardType = TextInputType.text,
+    TextInputAction textInputAction = TextInputAction.next,
+    Widget? suffixIcon,
+    required Color colorTexto,
+    Function(String)? onFieldSubmitted,
+  }) {
+    return TextFormField(
+      controller: controller,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      autocorrect: false,
+      style: TextStyle(color: colorTexto),
+      onFieldSubmitted: onFieldSubmitted,
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: TextStyle(color: colorTexto),
+        prefixIcon: Icon(icono, color: colorTexto),
+        suffixIcon: suffixIcon,
+        enabledBorder: OutlineInputBorder(
+          borderSide: BorderSide(
+            color: colorTexto.withValues(alpha: 0.5),
+          ),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderSide: BorderSide(color: colorTexto, width: 2),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: Colors.red, width: 2),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderSide: const BorderSide(color: Colors.red, width: 2),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        errorStyle: const TextStyle(color: Colors.red),
+      ),
+      validator: validator,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorTexto = isDark ? Colors.white : Colores.fondo;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Registro"),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: ListView(
-          children: [
-            const SizedBox(height: 20),
-
-            const Icon(
-              Icons.person_add,
-              size: 80,
-            ),
-
-            const SizedBox(height: 20),
-
-            const Center(
-              child: Text(
-                "Crear cuenta",
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // --- Cabecera ---
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.arrow_back, color: colorTexto),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    Text(
+                      context.l10n.registroTitulo,
+                      style: TextStyle(
+                        color: colorTexto,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
 
-            const SizedBox(height: 30),
+              // --- Contenido ---
+              Expanded(
+                child: Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      const SizedBox(height: 10),
+                      Icon(Icons.person_add, size: 80, color: colorTexto),
+                      const SizedBox(height: 20),
+                      Center(
+                        child: Text(
+                          context.l10n.crearCuenta,
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: colorTexto,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 30),
 
-            const Text("Nombre"),
-            TextField(controller: nombreController),
+                      // --- Nombre ---
+                      _campoTexto(
+                        controller: nombreController,
+                        label: context.l10n.nombreLabel,
+                        icono: Icons.person,
+                        validator: _validarNombre,
+                        colorTexto: colorTexto,
+                      ),
+                      const SizedBox(height: 20),
 
-            const SizedBox(height: 20),
+                      // --- Apellidos ---
+                      _campoTexto(
+                        controller: apellidosController,
+                        label: context.l10n.apellidosLabel,
+                        icono: Icons.badge,
+                        validator: _validarApellidos,
+                        colorTexto: colorTexto,
+                      ),
+                      const SizedBox(height: 20),
 
-            const Text("Apellidos"),
-            TextField(controller: apellidosController),
+                      // --- Email ---
+                      _campoTexto(
+                        controller: emailController,
+                        label: context.l10n.correoElectronico,
+                        icono: Icons.email,
+                        validator: _validarEmail,
+                        keyboardType: TextInputType.emailAddress,
+                        colorTexto: colorTexto,
+                      ),
+                      const SizedBox(height: 20),
 
-            const SizedBox(height: 20),
+                      // --- Contraseña ---
+                      _campoTexto(
+                        controller: passwordController,
+                        label: context.l10n.contrasena,
+                        icono: Icons.lock,
+                        validator: _validarPassword,
+                        obscureText: !_mostrarPassword,
+                        colorTexto: colorTexto,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _mostrarPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: colorTexto,
+                          ),
+                          onPressed: () {
+                            setState(
+                                () => _mostrarPassword = !_mostrarPassword);
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 20),
 
-            const Text("Correo electrónico"),
-            TextField(
-              controller: emailController,
-              keyboardType: TextInputType.emailAddress,
-            ),
+                      // --- Confirmar contraseña ---
+                      _campoTexto(
+                        controller: confirmarPasswordController,
+                        label: context.l10n.confirmarContrasenaLabel,
+                        icono: Icons.lock_outline,
+                        validator: _validarConfirmarPassword,
+                        obscureText: !_mostrarConfirmarPassword,
+                        textInputAction: TextInputAction.done,
+                        colorTexto: colorTexto,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _mostrarConfirmarPassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: colorTexto,
+                          ),
+                          onPressed: () {
+                            setState(() => _mostrarConfirmarPassword =
+                                !_mostrarConfirmarPassword);
+                          },
+                        ),
+                        onFieldSubmitted: (_) => registrarUsuario(),
+                      ),
+                      const SizedBox(height: 35),
 
-            const SizedBox(height: 20),
-
-            const Text("Contraseña"),
-            TextField(
-              controller: passwordController,
-              obscureText: true,
-            ),
-
-            const SizedBox(height: 20),
-
-            const Text("Confirmar contraseña"),
-            TextField(
-              controller: confirmarPasswordController,
-              obscureText: true,
-            ),
-
-            const SizedBox(height: 35),
-
-            ElevatedButton(
-              onPressed: registrarUsuario,
-              child: const Text("Crear cuenta"),
-            ),
-          ],
+                      // --- Botón Crear cuenta ---
+                      ElevatedButton(
+                        onPressed: _cargando ? null : registrarUsuario,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colores.principal,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        child: _cargando
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(context.l10n.crearCuenta),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

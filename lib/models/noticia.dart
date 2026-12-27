@@ -22,7 +22,7 @@ class Noticia {
       titulo: data['tituloNoticia'] ?? '',
       contenido: data['textoNoticia'] ?? '',
       fechaPublicacion: (data['fechaNoticia'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      autor: data['autorNoticia'] ?? 'Anónimo',
+      autor: data['autorNoticia'] ?? '',
     );
   }
 

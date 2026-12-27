@@ -15,15 +15,22 @@ import '../main.dart';
 // -----------------------------------
 
 import '../config/colores.dart';
+import '../enums/rol_usuario.dart';
 import '../models/inscripcion.dart';
 import '../models/carrera.dart';
 import '../services/deportista_service.dart';
 import '../services/inscripcion_service.dart';
 import '../services/notificacion_service.dart';
+import '../services/sonido_service.dart';
 import '../widgets/comunes/esqueleto_app.dart';
 import 'pantalla_editar_perfil.dart';
 import 'pantalla_bienvenida.dart';
 import 'pantalla_mis_pedidos.dart';
+import 'pantalla_reportar_dev.dart';
+import 'pantalla_panel_reportes_dev.dart';
+import 'pantalla_gestion_usuarios.dart';
+import 'pantalla_log_auditoria.dart';   // ✅ NUEVO
+import 'pantalla_mis_reportes.dart';     // ✅ NUEVO
 
 class PantallaAjustes extends StatefulWidget {
   const PantallaAjustes({super.key});
@@ -35,27 +42,64 @@ class PantallaAjustes extends StatefulWidget {
 class _PantallaAjustesState extends State<PantallaAjustes> {
   bool _notificacionesActivadas = false;
   bool _cargandoNotificaciones = false;
+  bool _esDesarrollador = false;
+  bool _puedeGestionarUsuarios = false;
 
   final DeportistaService _deportistaService = DeportistaService();
   final NotificacionService _notificacionService = NotificacionService();
+
+  final ValueNotifier<bool> _sonidosNotifier =
+      ValueNotifier<bool>(SonidoService().habilitado);
 
   @override
   void initState() {
     super.initState();
     _cargarPreferenciaNotificaciones();
+    _cargarEsDesarrollador();
+    _cargarPuedeGestionarUsuarios();
   }
 
   Future<void> _cargarPreferenciaNotificaciones() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      // Usamos el documento de Firestore directamente para evitar dependencias del modelo
-      final doc = await FirebaseFirestore.instance.collection('usuarios').doc(user.uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('usuarios')
+          .doc(user.uid)
+          .get();
       if (doc.exists && mounted) {
         setState(() {
-          _notificacionesActivadas = doc.data()?['notificacionesActivas'] ?? false;
+          _notificacionesActivadas =
+              doc.data()?['notificacionesActivas'] ?? false;
         });
       }
     }
+  }
+
+  Future<void> _cargarEsDesarrollador() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      final deportista = await _deportistaService.obtenerPorId(user.uid);
+      if (mounted) {
+        setState(() {
+          _esDesarrollador = deportista?.rol == RolUsuario.desarrollador;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _cargarPuedeGestionarUsuarios() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    try {
+      final deportista = await _deportistaService.obtenerPorId(user.uid);
+      if (mounted) {
+        setState(() {
+          _puedeGestionarUsuarios =
+              _deportistaService.puedeGestionarUsuarios(deportista);
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> _toggleNotificaciones(bool activar) async {
@@ -109,6 +153,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
   }
 
   Future<void> _cerrarSesion(BuildContext context) async {
+    await SonidoService().reproducir(SonidoApp.salida);
     await FirebaseAuth.instance.signOut();
     if (context.mounted) {
       Navigator.pushAndRemoveUntil(
@@ -186,7 +231,7 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
       scheme: 'mailto',
       path: 'groba.trail.team@gmail.com',
       queryParameters: {
-        'subject': 'Contacto desde la App Groba Trail Race',
+        'subject': AppLocalizations.of(context)!.asuntoContactoApp,
       },
     );
 
@@ -238,7 +283,12 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
       }
 
       List<List<dynamic>> rows = [];
-      rows.add(["Nombre Carrera", "Fecha", "Localidad", "Estado"]);
+      rows.add([
+        AppLocalizations.of(context)!.csvNombreCarrera,
+        AppLocalizations.of(context)!.csvFecha,
+        AppLocalizations.of(context)!.csvLocalidad,
+        AppLocalizations.of(context)!.csvEstado,
+      ]);
 
       for (final ins in inscripciones) {
         final doc = await FirebaseFirestore.instance
@@ -248,7 +298,8 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
         if (doc.exists) {
           final carrera = Carrera.fromFirestore(doc);
           final fechaUtc = carrera.fecha.toUtc();
-          final fechaStr = "${fechaUtc.day}/${fechaUtc.month}/${fechaUtc.year}";
+          final fechaStr =
+              "${fechaUtc.day}/${fechaUtc.month}/${fechaUtc.year}";
           final estadoStr = ins.estado.name;
 
           rows.add([carrera.nombre, fechaStr, carrera.localidad, estadoStr]);
@@ -265,14 +316,15 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
       if (context.mounted) {
         Navigator.pop(context);
         await Share.shareXFiles([XFile(path)],
-            text: 'Mis carreras - Groba Trail Race');
+            text: AppLocalizations.of(context)!.textoCompartirCarreras);
       }
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text("${AppLocalizations.of(context)!.errorExportar}$e"),
+              content:
+                  Text("${AppLocalizations.of(context)!.errorExportar}$e"),
               backgroundColor: Colors.red),
         );
       }
@@ -323,6 +375,9 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                 child: ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
+                    // ========================================
+                    // MI CUENTA
+                    // ========================================
                     _crearCaja(
                       context: context,
                       titulo: l10n.miCuenta,
@@ -354,6 +409,9 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                       ],
                     ),
                     const SizedBox(height: 20),
+                    // ========================================
+                    // PREFERENCIAS
+                    // ========================================
                     _crearCaja(
                       context: context,
                       titulo: l10n.preferencias,
@@ -372,7 +430,8 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                   style: TextStyle(
                                       color: isDark
                                           ? Colors.white70
-                                          : Colores.fondo.withOpacity(0.7))),
+                                          : Colores.fondo
+                                              .withValues(alpha: 0.7))),
                               value: isDark,
                               onChanged: (valor) {
                                 AppSettings.setDarkMode(valor);
@@ -393,13 +452,41 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                               style: TextStyle(
                                   color: isDark
                                       ? Colors.white70
-                                      : Colores.fondo.withOpacity(0.7))),
+                                      : Colores.fondo
+                                          .withValues(alpha: 0.7))),
                           value: _notificacionesActivadas,
                           onChanged: _cargandoNotificaciones
                               ? null
                               : _toggleNotificaciones,
                           activeColor: isDark ? Colors.white : Colores.fondo,
                           activeTrackColor: isDark ? Colors.white24 : null,
+                        ),
+                        const Divider(),
+                        ValueListenableBuilder<bool>(
+                          valueListenable: _sonidosNotifier,
+                          builder: (context, sonidosOn, _) {
+                            return SwitchListTile(
+                              title: Text(l10n.sonidos,
+                                  style: TextStyle(
+                                      color: isDark
+                                          ? Colors.white
+                                          : Colores.fondo)),
+                              subtitle: Text(l10n.sonidosSubtitulo,
+                                  style: TextStyle(
+                                      color: isDark
+                                          ? Colors.white70
+                                          : Colores.fondo
+                                              .withValues(alpha: 0.7))),
+                              value: sonidosOn,
+                              onChanged: (valor) async {
+                                await SonidoService().setHabilitado(valor);
+                                _sonidosNotifier.value = valor;
+                              },
+                              activeColor:
+                                  isDark ? Colors.white : Colores.fondo,
+                              activeTrackColor: isDark ? Colors.white24 : null,
+                            );
+                          },
                         ),
                         const Divider(),
                         _crearBoton(
@@ -477,6 +564,9 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                       ],
                     ),
                     const SizedBox(height: 20),
+                    // ========================================
+                    // DATOS Y SOPORTE
+                    // ========================================
                     _crearCaja(
                       context: context,
                       titulo: l10n.datosSoporte,
@@ -485,14 +575,14 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                         _crearBoton(
                           context: context,
                           icono: Icons.shopping_bag,
-                          titulo: "Mis pedidos",
-                          subtitulo: "Ver historial de compras",
+                          titulo: l10n.misPedidos,
+                          subtitulo: l10n.verHistorialCompras,
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
                                   builder: (context) =>
-                                    PantallaMisPedidos()),
+                                      PantallaMisPedidos()),
                             );
                           },
                         ),
@@ -507,14 +597,107 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                         const Divider(),
                         _crearBoton(
                           context: context,
+                          icono: Icons.bug_report,
+                          titulo: l10n.reportarBugMejora,
+                          subtitulo: l10n.ayudanosMejorarApp,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) => const PantallaReportarDev()),
+                            );
+                          },
+                        ),
+                        // ✅ NUEVO: Mis reportes
+                        const Divider(),
+                        _crearBoton(
+                          context: context,
+                          icono: Icons.list_alt,
+                          titulo: l10n.misReportes,
+                          subtitulo: l10n.verMisReportes,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      const PantallaMisReportes()),
+                            );
+                          },
+                        ),
+                        const Divider(),
+                        _crearBoton(
+                          context: context,
                           icono: Icons.contact_mail,
                           titulo: l10n.contacto,
                           subtitulo: l10n.contactoSubtitulo,
                           onTap: _contactarClub,
                         ),
+                        if (_esDesarrollador) ...[
+                          const Divider(),
+                          _crearBoton(
+                            context: context,
+                            icono: Icons.admin_panel_settings,
+                            titulo: l10n.panelReportes,
+                            subtitulo: l10n.verReportesBugsMejoras,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const PantallaPanelReportesDev()),
+                              );
+                            },
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 20),
+                    // ========================================
+                    // ADMINISTRACIÓN (solo desarrollador / superAdmin)
+                    // ========================================
+                    if (_puedeGestionarUsuarios) ...[
+                      _crearCaja(
+                        context: context,
+                        titulo: l10n.administracion,
+                        icono: Icons.admin_panel_settings,
+                        hijos: [
+                          _crearBoton(
+                            context: context,
+                            icono: Icons.people,
+                            titulo: l10n.gestionUsuarios,
+                            subtitulo: l10n.descripcionGestionUsuarios,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const PantallaGestionUsuarios()),
+                              );
+                            },
+                          ),
+                          const Divider(),
+                          // ✅ NUEVO: Log de auditoría
+                          _crearBoton(
+                            context: context,
+                            icono: Icons.history,
+                            titulo: l10n.logAuditoria,
+                            subtitulo: l10n.descripcionLogAuditoria,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const PantallaLogAuditoria()),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    // ========================================
+                    // SOBRE LA APP
+                    // ========================================
                     _crearCaja(
                       context: context,
                       titulo: l10n.sobreApp,
@@ -538,7 +721,8 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                 style: TextStyle(
                                     color: isDark
                                         ? Colors.white70
-                                        : Colores.fondo.withOpacity(0.7),
+                                        : Colores.fondo
+                                            .withValues(alpha: 0.7),
                                     fontSize: 12),
                               ),
                               const SizedBox(height: 10),
@@ -547,33 +731,11 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
                                 style: TextStyle(
                                     color: isDark
                                         ? Colors.white70
-                                        : Colores.fondo.withOpacity(0.9),
+                                        : Colores.fondo
+                                            .withValues(alpha: 0.9),
                                     fontSize: 13,
                                     height: 1.4),
                                 textAlign: TextAlign.justify,
-                              ),
-                              const SizedBox(height: 15),
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: colorTexto,
-                                    side: BorderSide(
-                                        color: isDark
-                                            ? Colors.white70
-                                            : Colores.fondo.withOpacity(0.5)),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 12),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius:
-                                            BorderRadius.circular(10)),
-                                  ),
-                                  onPressed: _enviarFeedback,
-                                  icon: Icon(Icons.feedback,
-                                      size: 18, color: colorTexto),
-                                  label: Text(l10n.reportarError,
-                                      style: TextStyle(color: colorTexto)),
-                                ),
                               ),
                             ],
                           ),
@@ -604,11 +766,12 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
     return Container(
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.white.withOpacity(0.1),
+            ? Colors.white.withValues(alpha: 0.05)
+            : Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-            color: isDark ? Colors.white24 : Colores.fondo.withOpacity(0.3)),
+            color:
+                isDark ? Colors.white24 : Colores.fondo.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -650,10 +813,13 @@ class _PantallaAjustesState extends State<PantallaAjustes> {
           style: TextStyle(color: colorTexto, fontWeight: FontWeight.w500)),
       subtitle: Text(subtitulo,
           style: TextStyle(
-              color: isDark ? Colors.white70 : Colores.fondo.withOpacity(0.7),
+              color:
+                  isDark ? Colors.white70 : Colores.fondo.withValues(alpha: 0.7),
               fontSize: 12)),
       trailing: Icon(Icons.chevron_right,
-          color: isDark ? Colors.white54 : Colores.fondo.withOpacity(0.5)),
+          color: isDark
+              ? Colors.white54
+              : Colores.fondo.withValues(alpha: 0.5)),
       onTap: onTap,
     );
   }

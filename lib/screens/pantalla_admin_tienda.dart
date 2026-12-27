@@ -203,8 +203,8 @@ class _ListaProductosAdminState extends State<_ListaProductosAdmin> {
                     child: ListTile(
                       title: Text(producto.nombre, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
                       subtitle: Text(
-                        "${producto.precio.toStringAsFixed(2)} € · Stock: ${producto.stock}",
-                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
+                        "${producto.precio.toStringAsFixed(2)} € · ${context.l10n.stock}: ${producto.stock}",
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.7)),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -287,7 +287,7 @@ class _ListaPedidosAdmin extends StatelessWidget {
                 title: Text(context.l10n.pedidoNumero(pedido.id.substring(0, 6)), style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
                 subtitle: Text(
                   "${pedido.fecha.day}/${pedido.fecha.month}/${pedido.fecha.year} · ${pedido.total.toStringAsFixed(2)} € · ${pedido.estado}",
-                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7)),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
                 ),
                 trailing: PopupMenuButton<String>(
                   color: Theme.of(context).colorScheme.surface,

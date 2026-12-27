@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../config/colores.dart';
 import '../models/producto.dart';
 import '../services/tienda_service.dart';
+import '../utils/responsive.dart';                 // ✅ NUEVO
 import '../widgets/comunes/esqueleto_app.dart';
 import '../utils/extensions.dart';
 import 'pantalla_detalle_producto.dart';
@@ -148,18 +149,30 @@ class _PantallaTiendaState extends State<PantallaTienda> {
 
                     final productos = snapshot.data!;
 
-                    return GridView.builder(
-                      padding: const EdgeInsets.all(20),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 0.75,
-                        crossAxisSpacing: 15,
-                        mainAxisSpacing: 15,
-                      ),
-                      itemCount: productos.length,
-                      itemBuilder: (context, index) {
-                        final producto = productos[index];
-                        return _TarjetaProducto(producto: producto);
+                    // ✅ Responsive: columnas dinámicas según ancho
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columnas = Responsive.columnas(context);
+                        // Móvil: 2 | Tablet: 3 | Escritorio: 4
+                        final crossAxisCount =
+                            columnas == 1 ? 2 : columnas + 1;
+                        final childAspectRatio = columnas >= 3 ? 0.70 : 0.75;
+
+                        return GridView.builder(
+                          padding: const EdgeInsets.all(20),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: crossAxisCount,
+                            childAspectRatio: childAspectRatio,
+                            crossAxisSpacing: 15,
+                            mainAxisSpacing: 15,
+                          ),
+                          itemCount: productos.length,
+                          itemBuilder: (context, index) {
+                            final producto = productos[index];
+                            return _TarjetaProducto(producto: producto);
+                          },
+                        );
                       },
                     );
                   },
@@ -175,9 +188,9 @@ class _PantallaTiendaState extends State<PantallaTienda> {
   Widget _buildTab(String texto, int index) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final seleccionado = _tabSeleccionado == index;
-    
-    final colorTextoTab = seleccionado 
-        ? Colors.white 
+
+    final colorTextoTab = seleccionado
+        ? Colors.white
         : (isDark ? Colors.white : Colors.black);
 
     return Expanded(
@@ -190,10 +203,14 @@ class _PantallaTiendaState extends State<PantallaTienda> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: seleccionado ? Colores.principal : Theme.of(context).colorScheme.surface,
+            color: seleccionado
+                ? Colores.principal
+                : Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(15),
             border: Border.all(
-              color: seleccionado ? Colores.principal : (isDark ? Colors.white30 : Colors.grey.shade300),
+              color: seleccionado
+                  ? Colores.principal
+                  : (isDark ? Colors.white30 : Colors.grey.shade300),
               width: 1,
             ),
           ),
@@ -253,7 +270,9 @@ class _TarjetaProducto extends StatelessWidget {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => PantallaDetalleProducto(producto: producto)),
+            MaterialPageRoute(
+                builder: (context) =>
+                    PantallaDetalleProducto(producto: producto)),
           );
         },
         child: Column(
@@ -262,14 +281,20 @@ class _TarjetaProducto extends StatelessWidget {
             Expanded(
               child: Container(
                 width: double.infinity,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.1),
                 child: producto.imagenUrl.isNotEmpty
                     ? Image.network(producto.imagenUrl, fit: BoxFit.cover)
                     : Center(
                         child: Icon(
                           Icons.image,
                           size: 50,
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.3),
                         ),
                       ),
               ),

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -20,6 +21,46 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
   final DeportistaService _deportistaService = DeportistaService();
   final usuarioAuth = FirebaseAuth.instance.currentUser;
   Key _refreshKey = UniqueKey();
+
+  String _traducirRol(BuildContext context, String rol) {
+    switch (rol.toLowerCase()) {
+      case 'usuario':
+        return context.l10n.usuarioLabel;
+      case 'administrador':
+        return context.l10n.administradorLabel;
+      case 'superadministrador':
+      case 'super_admin':
+        return context.l10n.superAdministradorLabel;
+      case 'desarrollador':
+        return context.l10n.desarrolladorLabel;
+      default:
+        return rol.toUpperCase();
+    }
+  }
+
+  String _traducirDeporte(BuildContext context, String deporte) {
+    final nombre = deporte.split('.').last.toLowerCase();
+
+    switch (nombre) {
+      case 'trailrunning':
+      case 'trail_running':
+        return context.l10n.deporteTrailRunning;
+      case 'triatlon':
+      case 'triatlón':
+        return context.l10n.deporteTriatlon;
+      case 'natacion':
+      case 'natación':
+        return context.l10n.deporteNatacion;
+      case 'ciclismo':
+        return context.l10n.deporteCiclismo;
+      case 'btt':
+        return context.l10n.deporteBtt;
+      case 'atletismo':
+        return context.l10n.deporteAtletismo;
+      default:
+        return deporte.split('.').last;
+    }
+  }
 
   Future<void> _abrirUrl(String url) async {
     final Uri uri = Uri.parse(url);
@@ -53,7 +94,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
 
   bool _esCumpleHoy(DateTime fechaNacimiento) {
     final hoy = DateTime.now();
-    return hoy.day == fechaNacimiento.day && hoy.month == fechaNacimiento.month;
+    return hoy.day == fechaNacimiento.day &&
+        hoy.month == fechaNacimiento.month;
   }
 
   @override
@@ -79,7 +121,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return Center(
-                    child: CircularProgressIndicator(color: colorTexto));
+                  child: CircularProgressIndicator(color: colorTexto),
+                );
               }
 
               final deportista = snapshot.data;
@@ -164,7 +207,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                             deportista.email,
                             style: TextStyle(
                               fontSize: 16,
-                              color: colorTexto.withOpacity(0.8),
+                              color: colorTexto.withValues(alpha: 0.8),
                             ),
                           ),
                         ),
@@ -175,7 +218,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                           Container(
                             padding: const EdgeInsets.all(15),
                             decoration: BoxDecoration(
-                              color: Colors.pink.withOpacity(0.2),
+                              color: Colors.pink.withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(15),
                               border: Border.all(color: Colors.pink, width: 2),
                             ),
@@ -190,8 +233,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        context.l10n
-                                            .felizCumpleanos(deportista.nombre),
+                                        context.l10n.felizCumpleanos(
+                                            deportista.nombre),
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 18,
@@ -203,7 +246,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                         context.l10n.mensajeCumpleanos,
                                         style: TextStyle(
                                           fontSize: 14,
-                                          color: colorTexto.withOpacity(0.8),
+                                          color:
+                                              colorTexto.withValues(alpha: 0.8),
                                         ),
                                       ),
                                     ],
@@ -226,7 +270,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurface
-                                    .withOpacity(0.1),
+                                    .withValues(alpha: 0.1),
                                 blurRadius: 10,
                                 offset: const Offset(0, 5),
                               ),
@@ -235,23 +279,27 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                           child: Column(
                             children: [
                               _filaDato(
-                                  context,
-                                  Icons.location_on,
-                                  context.l10n.localidadDeportista,
-                                  deportista.localidad),
+                                context,
+                                Icons.location_on,
+                                context.l10n.localidadDeportista,
+                                deportista.localidad,
+                              ),
                               const Divider(),
                               _filaDato(
-                                  context,
-                                  Icons.cake,
-                                  context.l10n.fechaNacimientoPerfil,
-                                  textoFechaCompleta),
+                                context,
+                                Icons.cake,
+                                context.l10n.fechaNacimientoPerfil,
+                                textoFechaCompleta,
+                              ),
                               if (esSuperAdmin) ...[
                                 const Divider(),
                                 _filaDato(
-                                    context,
-                                    Icons.badge,
-                                    context.l10n.rolClub,
-                                    deportista.rol.name.toUpperCase()),
+                                  context,
+                                  Icons.badge,
+                                  context.l10n.rolClub,
+                                  _traducirRol(
+                                      context, deportista.rol.name),
+                                ),
                               ],
                             ],
                           ),
@@ -269,7 +317,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                 color: Theme.of(context)
                                     .colorScheme
                                     .onSurface
-                                    .withOpacity(0.1),
+                                    .withValues(alpha: 0.1),
                                 blurRadius: 10,
                                 offset: const Offset(0, 5),
                               ),
@@ -280,24 +328,31 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                             children: [
                               Row(
                                 children: [
-                                  Icon(Icons.sports, color: Colores.principal),
+                                  Icon(Icons.sports,
+                                      color: Colores.principal),
                                   const SizedBox(width: 10),
-                                  Text(context.l10n.deportes,
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 18,
-                                          color: Colores.principal)),
+                                  Text(
+                                    context.l10n.deportes,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                      color: Colores.principal,
+                                    ),
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 10),
-                              Text(context.l10n.modalidadesDeportista,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withOpacity(0.7))),
+                              Text(
+                                context.l10n.modalidadesDeportista,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
+                                ),
+                              ),
                               const SizedBox(height: 5),
                               Wrap(
                                 spacing: 6,
@@ -307,38 +362,47 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: Colores.principal.withOpacity(0.1),
+                                      color: Colores.principal
+                                          .withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(15),
                                     ),
-                                    child: Text(deporte.toString(),
-                                        style: TextStyle(
-                                            color: Colores.principal,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13)),
+                                    child: Text(
+                                      _traducirDeporte(
+                                          context, deporte.toString()),
+                                      style: TextStyle(
+                                        color: Colores.principal,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                   );
                                 }).toList(),
                               ),
                               const SizedBox(height: 15),
-                              Text(context.l10n.categoriaFavoritaLabel,
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withOpacity(0.7))),
+                              Text(
+                                context.l10n.categoriaFavoritaLabel,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
+                                ),
+                              ),
                               const SizedBox(height: 5),
                               Text(
                                 deportista.categoriaFavorita != null
-                                    ? deportista.categoriaFavorita
+                                    ? deportista.categoriaFavorita!
                                         .nombreTraducido(context)
                                     : '',
                                 style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
+                                ),
                               ),
                             ],
                           ),
@@ -358,7 +422,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurface
-                                      .withOpacity(0.1),
+                                      .withValues(alpha: 0.1),
                                   blurRadius: 10,
                                   offset: const Offset(0, 5),
                                 ),
@@ -372,26 +436,31 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                     Icon(Icons.directions_car,
                                         color: Colores.principal),
                                     const SizedBox(width: 10),
-                                    Text(context.l10n.logisticaCarreras,
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
-                                            color: Colores.principal)),
+                                    Text(
+                                      context.l10n.logisticaCarreras,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        color: Colores.principal,
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 10),
                                 if (deportista.comparteCoche)
                                   _filaDato(
-                                      context,
-                                      Icons.check_circle,
-                                      context.l10n.comparteCoche,
-                                      context.l10n.disponible),
+                                    context,
+                                    Icons.check_circle,
+                                    context.l10n.comparteCoche,
+                                    context.l10n.disponible,
+                                  ),
                                 if (deportista.comparteAlojamiento)
                                   _filaDato(
-                                      context,
-                                      Icons.check_circle,
-                                      context.l10n.comparteAlojamiento,
-                                      context.l10n.disponible),
+                                    context,
+                                    Icons.check_circle,
+                                    context.l10n.comparteAlojamiento,
+                                    context.l10n.disponible,
+                                  ),
                               ],
                             ),
                           ),
@@ -414,7 +483,7 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                   color: Theme.of(context)
                                       .colorScheme
                                       .onSurface
-                                      .withOpacity(0.1),
+                                      .withValues(alpha: 0.1),
                                   blurRadius: 10,
                                   offset: const Offset(0, 5),
                                 ),
@@ -425,13 +494,17 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                               children: [
                                 Row(
                                   children: [
-                                    Icon(Icons.link, color: Colores.principal),
+                                    Icon(Icons.link,
+                                        color: Colores.principal),
                                     const SizedBox(width: 10),
-                                    Text(context.l10n.misRedes,
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
-                                            color: Colores.principal)),
+                                    Text(
+                                      context.l10n.misRedes,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                        color: Colores.principal,
+                                      ),
+                                    ),
                                   ],
                                 ),
                                 const SizedBox(height: 15),
@@ -451,7 +524,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                           ),
                                           onPressed: () =>
                                               _abrirUrl(deportista.stravaUrl!),
-                                          icon: const Icon(Icons.directions_run),
+                                          icon: const Icon(
+                                              Icons.directions_run),
                                           label: Text(context.l10n.strava),
                                         ),
                                       if (deportista.instagramUrl != null &&
@@ -465,7 +539,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                           onPressed: () => _abrirUrl(
                                               deportista.instagramUrl!),
                                           icon: const Icon(Icons.camera_alt),
-                                          label: Text(context.l10n.instagram),
+                                          label:
+                                              Text(context.l10n.instagram),
                                         ),
                                       if (deportista.utmbUrl != null &&
                                           deportista.utmbUrl!.isNotEmpty)
@@ -505,7 +580,8 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                               context,
                               MaterialPageRoute(
                                 builder: (context) => PantallaEditarPerfil(
-                                    deportista: deportista),
+                                  deportista: deportista,
+                                ),
                               ),
                             );
 
@@ -519,7 +595,9 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                           label: Text(
                             context.l10n.editarPerfil,
                             style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.bold),
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ],
@@ -534,7 +612,12 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
     );
   }
 
-  Widget _filaDato(BuildContext context, IconData icono, String titulo, String valor) {
+  Widget _filaDato(
+    BuildContext context,
+    IconData icono,
+    String titulo,
+    String valor,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -545,18 +628,24 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titulo,
-                    style: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withOpacity(0.6),
-                        fontSize: 12)),
-                Text(valor,
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: Theme.of(context).colorScheme.onSurface)),
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                    fontSize: 12,
+                  ),
+                ),
+                Text(
+                  valor,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
               ],
             ),
           ),

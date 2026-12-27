@@ -108,7 +108,7 @@ class _PantallaCheckoutState extends State<PantallaCheckout> {
                       color: Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withOpacity(0.7)),
+                          .withValues(alpha: 0.7)),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -130,7 +130,7 @@ class _PantallaCheckoutState extends State<PantallaCheckout> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text("Error al crear el pedido: $e"),
+              content: Text("${context.l10n.errorCrearPedido}: $e"),
               backgroundColor: Colors.red),
         );
       }
@@ -322,9 +322,9 @@ class _PantallaCheckoutState extends State<PantallaCheckout> {
       style: TextStyle(color: colorTexto),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+        labelStyle: TextStyle(color: colorTexto.withValues(alpha:0.8)),
         enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+          borderSide: BorderSide(color: colorTexto.withValues(alpha: 0.5)),
         ),
         focusedBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: colorTexto, width: 2),

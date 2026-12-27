@@ -196,9 +196,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get iniciarSesion => 'Iniciar Sesión';
 
   @override
-  String get ingresar => 'Ingresar';
-
-  @override
   String get correoLogin => 'Correo electrónico';
 
   @override
@@ -523,7 +520,61 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errorIdioma => 'Cambio de idioma en desarrollo...';
 
   @override
-  String get errorCargarPerfil => 'Error al cargar el perfil: ';
+  String get errorCargarPerfil => 'Error al cargar el perfil';
+
+  @override
+  String get misReportes => 'Mis reportes';
+
+  @override
+  String get verMisReportes => 'Ver el estado de tus reportes';
+
+  @override
+  String get noTienesReportes => 'No has enviado ningún reporte todavía.';
+
+  @override
+  String get estadoPendiente => 'Pendiente';
+
+  @override
+  String get estadoEnProceso => 'En proceso';
+
+  @override
+  String get estadoResuelto => 'Resuelto';
+
+  @override
+  String get respuestaDelDesarrollador => 'Respuesta del desarrollador';
+
+  @override
+  String get ingresar => 'Ingresar';
+
+  @override
+  String cantidadInscritos(int cantidad) {
+    return '$cantidad inscritos';
+  }
+
+  @override
+  String cantidadInteresados(int cantidad) {
+    return '$cantidad interesados';
+  }
+
+  @override
+  String cantidadCarreras(int cantidad) {
+    return '$cantidad carreras';
+  }
+
+  @override
+  String get eliminarMensaje => 'Eliminar mensaje';
+
+  @override
+  String get desarrolladorLabel => 'Desarrollador';
+
+  @override
+  String get todos => 'Todos';
+
+  @override
+  String get activos => 'Activos';
+
+  @override
+  String get inactivos => 'Inactivos';
 
   @override
   String get deportistasClub => 'Deportistas del Club';
@@ -655,9 +706,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get superAdministradorLabel => 'Súper Administrador';
-
-  @override
-  String get rolCambiadoA => 'Rol cambiado a ';
 
   @override
   String get noHayNoticias => 'No hay noticias publicadas todavía.';
@@ -904,9 +952,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cambiarEstadoPedido => 'Cambiar estado del pedido';
 
   @override
-  String get estadoPendiente => 'Pendiente';
-
-  @override
   String get estadoPagado => 'Pagado';
 
   @override
@@ -935,9 +980,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get comprasDelDeportista => 'Compras del Deportista';
 
   @override
-  String get verCompras => 'Ver compras';
-
-  @override
   String get administrarTienda => 'Administrar Tienda';
 
   @override
@@ -945,6 +987,511 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pedidos => 'Pedidos';
+
+  @override
+  String get sonidos => 'Sonidos';
+
+  @override
+  String get autorAnonimo => 'Anónimo';
+
+  @override
+  String get stock => 'Stock';
+
+  @override
+  String get reportarBugMejora => 'Reportar bug o mejora';
+
+  @override
+  String get ayudanosMejorarApp => 'Ayúdanos a mejorar la app';
+
+  @override
+  String get panelReportes => 'Panel de reportes';
+
+  @override
+  String get verReportesBugsMejoras => 'Ver reportes de bugs y mejoras';
+
+  @override
+  String get administracion => 'Administración';
+
+  @override
+  String get gestionUsuarios => 'Gestión de usuarios';
+
+  @override
+  String get descripcionGestionUsuarios =>
+      'Ver, editar, cambiar rol o desactivar usuarios';
+
+  @override
+  String get logAuditoria => 'Log de auditoría';
+
+  @override
+  String get descripcionLogAuditoria => 'Ver quién hizo qué y cuándo';
+
+  @override
+  String get asuntoContactoApp => 'Contacto desde la App Groba Trail Race';
+
+  @override
+  String get csvNombreCarrera => 'Nombre Carrera';
+
+  @override
+  String get csvFecha => 'Fecha';
+
+  @override
+  String get csvLocalidad => 'Localidad';
+
+  @override
+  String get csvEstado => 'Estado';
+
+  @override
+  String get textoCompartirCarreras => 'Mis carreras - Groba Trail Race';
+
+  @override
+  String get rechazarCarrera => 'Rechazar carrera';
+
+  @override
+  String confirmarEliminarCarrera(String nombre) {
+    return '¿Eliminar \"$nombre\"?';
+  }
+
+  @override
+  String get vistaLista => 'Vista lista';
+
+  @override
+  String get vistaCalendario => 'Vista calendario';
+
+  @override
+  String get soloFavoritas => 'Solo favoritas';
+
+  @override
+  String get tallaUnica => 'Única';
+
+  @override
+  String get errorCrearPedido => 'Error al crear el pedido';
+
+  @override
+  String get deporteTrailRunning => 'Trail Running';
+
+  @override
+  String get deporteTriatlon => 'Triatlón';
+
+  @override
+  String get deporteNatacion => 'Natación';
+
+  @override
+  String get deporteCiclismo => 'Ciclismo';
+
+  @override
+  String get deporteBtt => 'BTT';
+
+  @override
+  String get deporteAtletismo => 'Atletismo';
+
+  @override
+  String get compartirCarreraTooltip => 'Compartir carrera';
+
+  @override
+  String get editarCarreraTooltip => 'Editar carrera';
+
+  @override
+  String get organizadorLabel => 'Organizador';
+
+  @override
+  String get descripcionCarreraLabel => 'Descripción';
+
+  @override
+  String get distanciaLabel => 'Distancia';
+
+  @override
+  String get detallePedido => 'Detalle del pedido';
+
+  @override
+  String estadoPedidoTraducido(String estado) {
+    String _temp0 = intl.Intl.selectLogic(estado, {
+      'pendiente': 'Pendiente',
+      'pagado': 'Pagado',
+      'enviado': 'Enviado',
+      'entregado': 'Entregado',
+      'cancelado': 'Cancelado',
+      'other': '$estado',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get desarrollador => 'Desarrollador';
+
+  @override
+  String get desactivarUsuario => 'Desactivar usuario';
+
+  @override
+  String get activarUsuario => 'Activar usuario';
+
+  @override
+  String confirmarDesactivarUsuario(String nombre) {
+    return '¿Seguro que quieres desactivar a $nombre? No podrá iniciar sesión hasta que lo reactives.';
+  }
+
+  @override
+  String confirmarActivarUsuario(String nombre) {
+    return '¿Seguro que quieres reactivar a $nombre?';
+  }
+
+  @override
+  String get usuarioDesactivado => 'Usuario desactivado';
+
+  @override
+  String get usuarioActivado => 'Usuario activado';
+
+  @override
+  String get objetivos => 'Objetivos';
+
+  @override
+  String get inscrito => 'Inscrito';
+
+  @override
+  String get interesado => 'Interesado';
+
+  @override
+  String get historialActividad => 'Historial de actividad';
+
+  @override
+  String get errorCargarHistorial => 'No se pudo cargar el historial';
+
+  @override
+  String get fechaRegistro => 'Fecha de registro';
+
+  @override
+  String get ultimaSesion => 'Última sesión';
+
+  @override
+  String numeroCarrerasHistorial(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count carreras',
+      one: '1 carrera',
+      zero: 'Ninguna carrera',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String numeroPedidosHistorial(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pedidos',
+      one: '1 pedido',
+      zero: 'Ningún pedido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get verCompras => 'Ver compras';
+
+  @override
+  String get usuarioDesactivadoAviso =>
+      'Este usuario está desactivado y no puede iniciar sesión.';
+
+  @override
+  String rolTraducido(String rol) {
+    String _temp0 = intl.Intl.selectLogic(rol, {
+      'usuario': 'Usuario',
+      'administrador': 'Administrador',
+      'superAdministrador': 'Superadministrador',
+      'desarrollador': 'Desarrollador',
+      'other': '$rol',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get opcional => 'opcional';
+
+  @override
+  String get buscarUsuariosHint => 'Buscar por nombre, localidad o email...';
+
+  @override
+  String get noUsuariosFiltros => 'No hay usuarios con esos filtros';
+
+  @override
+  String get verFicha => 'Ver ficha';
+
+  @override
+  String get desactivar => 'Desactivar';
+
+  @override
+  String get activar => 'Activar';
+
+  @override
+  String get errorCambiarRol => 'Error al cambiar el rol';
+
+  @override
+  String get errorCambiarEstadoUsuario =>
+      'Error al cambiar el estado del usuario';
+
+  @override
+  String cambiarRolDe(String nombre) {
+    return 'Cambiar rol de $nombre';
+  }
+
+  @override
+  String rolCambiadoA(String rol, String nombre) {
+    return 'Rol cambiado a $rol para $nombre';
+  }
+
+  @override
+  String get compartir => 'Compartir';
+
+  @override
+  String get filtroCarrera => 'Carrera';
+
+  @override
+  String get filtroUsuario => 'Usuario';
+
+  @override
+  String get filtroPedido => 'Pedido';
+
+  @override
+  String get noRegistrosAuditoria => 'No hay registros de auditoría';
+
+  @override
+  String get inicioSesionTitulo => 'Inicio de sesión';
+
+  @override
+  String get correoElectronico => 'Correo electrónico';
+
+  @override
+  String get camposObligatorios => 'Debes rellenar todos los campos';
+
+  @override
+  String get correoFormatoInvalido => 'El correo no tiene un formato válido';
+
+  @override
+  String get passwordMinimoCaracteres =>
+      'La contraseña debe tener al menos 6 caracteres';
+
+  @override
+  String get cuentaNoExisteCorreo => 'No existe ninguna cuenta con ese correo';
+
+  @override
+  String get passwordIncorrecta => 'Contraseña incorrecta';
+
+  @override
+  String get cuentaDeshabilitada => 'Esta cuenta ha sido deshabilitada';
+
+  @override
+  String get demasiadosIntentos => 'Demasiados intentos. Inténtalo más tarde';
+
+  @override
+  String get sinConexionInternet => 'Sin conexión a internet';
+
+  @override
+  String get errorInesperadoInicioSesion =>
+      'Error inesperado al iniciar sesión';
+
+  @override
+  String get editarCarrera => 'Editar carrera';
+
+  @override
+  String get carreraActualizadaCorrectamente =>
+      'Carrera actualizada correctamente';
+
+  @override
+  String get formatoImagenNoValido => 'Formato de imagen no válido';
+
+  @override
+  String get panelReportesTitulo => 'Panel de reportes';
+
+  @override
+  String get filtroTodosReportes => 'Todos';
+
+  @override
+  String get estadoPendienteReporte => 'Pendiente';
+
+  @override
+  String get estadoEnProcesoReporte => 'En proceso';
+
+  @override
+  String get estadoResueltoReporte => 'Resuelto';
+
+  @override
+  String get noHayReportes => 'No hay reportes';
+
+  @override
+  String get eliminarReporteTitulo => 'Eliminar reporte';
+
+  @override
+  String get confirmarEliminarReporte =>
+      '¿Seguro? Esta acción no se puede deshacer.';
+
+  @override
+  String get tipoBugReporte => 'Error';
+
+  @override
+  String get tipoMejoraReporte => 'Mejora';
+
+  @override
+  String get emailReporteLabel => 'Email';
+
+  @override
+  String get versionReporteLabel => 'Versión';
+
+  @override
+  String get registroTitulo => 'Registro';
+
+  @override
+  String get nombreLabel => 'Nombre';
+
+  @override
+  String get apellidosLabel => 'Apellidos';
+
+  @override
+  String get confirmarContrasenaLabel => 'Confirmar contraseña';
+
+  @override
+  String get introduceNombre => 'Introduce tu nombre';
+
+  @override
+  String get nombreDemasiadoCorto => 'El nombre es demasiado corto';
+
+  @override
+  String get introduceApellidos => 'Introduce tus apellidos';
+
+  @override
+  String get apellidosDemasiadoCortos => 'Los apellidos son demasiado cortos';
+
+  @override
+  String get introduceCorreo => 'Introduce tu correo electrónico';
+
+  @override
+  String get introduceContrasena => 'Introduce una contraseña';
+
+  @override
+  String get confirmaContrasena => 'Confirma la contraseña';
+
+  @override
+  String get contrasenasNoCoinciden => 'Las contraseñas no coinciden';
+
+  @override
+  String get cuentaYaExisteCorreo => 'Ya existe una cuenta con ese correo';
+
+  @override
+  String get contrasenaDebil => 'La contraseña es demasiado débil';
+
+  @override
+  String get registroNoHabilitado =>
+      'El registro no está habilitado. Contacta con el club';
+
+  @override
+  String get errorInesperadoRegistrarUsuario =>
+      'Error inesperado al registrar el usuario';
+
+  @override
+  String get reportarBugMejoraTitulo => 'Reportar bug o mejora';
+
+  @override
+  String get tipoReporte => 'Tipo';
+
+  @override
+  String get opcionBugReporte => 'Bug';
+
+  @override
+  String get opcionMejoraReporte => 'Mejora';
+
+  @override
+  String get descripcionReporte => 'Descripción';
+
+  @override
+  String get describeBugMejora => 'Describe el bug o la mejora';
+
+  @override
+  String get descripcionReporteCorta => 'La descripción es demasiado corta';
+
+  @override
+  String get emailReporteOpcional => 'Email (opcional)';
+
+  @override
+  String get podemosResponderte => 'Para que podamos responderte';
+
+  @override
+  String get capturaPantallaOpcional => 'Captura de pantalla (opcional)';
+
+  @override
+  String get seleccionarImagenReporte => 'Seleccionar imagen';
+
+  @override
+  String get cambiarImagenReporte => 'Cambiar imagen';
+
+  @override
+  String get enviarReporte => 'Enviar reporte';
+
+  @override
+  String get graciasReporteEnviado => '¡Gracias! Reporte enviado';
+
+  @override
+  String get errorEnviarReporte => 'Error al enviar';
+
+  @override
+  String get compartidoDesdeGrobaTrail => 'Compartido desde Groba Trail Team';
+
+  @override
+  String asuntoCompartirCarrera(Object nombre) {
+    return 'Carrera: $nombre';
+  }
+
+  @override
+  String get verDetalleCompleto => 'Ver detalle completo';
+
+  @override
+  String get obligatorio => 'Obligatorio';
+
+  @override
+  String get seleccionarPais => 'Selecciona un país';
+
+  @override
+  String get seleccionarProvincia => 'Selecciona una provincia';
+
+  @override
+  String get formatoUrlNoValido => 'Formato de URL no válido';
+
+  @override
+  String get espana => 'España';
+
+  @override
+  String get enlaceDescargaNoValido => 'Enlace de descarga no válido';
+
+  @override
+  String get noSePudoAbrirEnlaceDescarga =>
+      'No se pudo abrir el enlace de descarga';
+
+  @override
+  String get nuevaVersionDisponible => 'Nueva versión disponible';
+
+  @override
+  String actualizacionListaDescargar(
+    String nuevaVersion,
+    String versionActual,
+  ) {
+    return 'Hay una actualización lista para descargar (v$nuevaVersion). Tu versión actual es la v$versionActual.';
+  }
+
+  @override
+  String get masTarde => 'Más tarde';
+
+  @override
+  String get descargarApk => 'Descargar APK';
+
+  @override
+  String get noHayEventosEsteDia => 'No hay eventos este día';
+
+  @override
+  String get quitarDeFavoritos => 'Quitar de favoritos';
+
+  @override
+  String get anadirAFavoritos => 'Añadir a favoritos';
+
+  @override
+  String get sonidosSubtitulo => 'Reproducir sonidos al completar acciones';
 
   @override
   String get comentariosCarrera => 'Comentarios de la carrera';

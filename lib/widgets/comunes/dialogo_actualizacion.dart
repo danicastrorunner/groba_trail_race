@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/colores.dart';
+import '../../utils/extensions.dart';
 
 class DialogoActualizacion extends StatelessWidget {
   final String versionActual;
@@ -21,18 +22,20 @@ class DialogoActualizacion extends StatelessWidget {
   Future _descargarApk(BuildContext context) async {
     final limpia = urlDescarga.trim();
     final uri = Uri.tryParse(limpia);
+
     if (uri == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enlace de descarga no válido')),
+        SnackBar(content: Text(context.l10n.enlaceDescargaNoValido)),
       );
       return;
     }
 
     final lanzado =
         await launchUrl(uri, mode: LaunchMode.externalApplication);
+
     if (!lanzado && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir el enlace de descarga')),
+        SnackBar(content: Text(context.l10n.noSePudoAbrirEnlaceDescarga)),
       );
     }
   }
@@ -47,10 +50,11 @@ class DialogoActualizacion extends StatelessWidget {
           children: [
             Icon(Icons.system_update, color: Colores.principal),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Nueva versión disponible',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 19),
+                context.l10n.nuevaVersionDisponible,
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 19),
               ),
             ),
           ],
@@ -60,7 +64,10 @@ class DialogoActualizacion extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Hay una actualización lista para descargar (v$nuevaVersion). Tu versión actual es la v$versionActual.',
+              context.l10n.actualizacionListaDescargar(
+                nuevaVersion,
+                versionActual,
+              ),
               style: const TextStyle(fontSize: 14),
             ),
             if (notas.trim().isNotEmpty) ...[
@@ -84,7 +91,7 @@ class DialogoActualizacion extends StatelessWidget {
           if (!obligatoria)
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Más tarde'),
+              child: Text(context.l10n.masTarde),
             ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
@@ -93,7 +100,7 @@ class DialogoActualizacion extends StatelessWidget {
             ),
             onPressed: () => _descargarApk(context),
             icon: const Icon(Icons.download),
-            label: const Text('Descargar APK'),
+            label: Text(context.l10n.descargarApk),
           ),
         ],
       ),

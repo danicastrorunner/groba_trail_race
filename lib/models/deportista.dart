@@ -19,6 +19,8 @@ class Deportista {
   final String? stravaUrl;
   final String? instagramUrl;
   final String? utmbUrl;
+  final DateTime? ultimaSesion;       // ✅ NUEVO
+  final DateTime? fechaRegistro;      // ✅ NUEVO
 
   Deportista({
     required this.id,
@@ -38,6 +40,8 @@ class Deportista {
     this.stravaUrl,
     this.instagramUrl,
     this.utmbUrl,
+    this.ultimaSesion,       // ✅ NUEVO
+    this.fechaRegistro,      // ✅ NUEVO
   });
 
   String get nombreCompleto => "$nombre $apellidos".trim();
@@ -46,6 +50,10 @@ class Deportista {
       rol == RolUsuario.administrador || rol == RolUsuario.superAdministrador;
 
   bool get esSuperAdmin => rol == RolUsuario.superAdministrador;
+
+  bool get esDesarrollador => rol == RolUsuario.desarrollador;
+
+  bool get puedeGestionarUsuarios => esDesarrollador || esSuperAdmin;
 
   static RolUsuario _parseRol(dynamic rolRaw) {
     if (rolRaw is String) {
@@ -84,6 +92,8 @@ class Deportista {
       instagramUrl:
           (instagram != null && instagram.isNotEmpty) ? instagram : null,
       utmbUrl: (utmb != null && utmb.isNotEmpty) ? utmb : null,
+      ultimaSesion: (data['ultimaSesion'] as Timestamp?)?.toDate(),       // ✅ NUEVO
+      fechaRegistro: (data['fechaRegistro'] as Timestamp?)?.toDate(),     // ✅ NUEVO
     );
   }
 }

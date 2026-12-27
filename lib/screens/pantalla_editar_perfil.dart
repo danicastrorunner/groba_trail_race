@@ -1,3 +1,4 @@
+
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -64,6 +65,7 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     'BTT',
     'Atletismo',
   ];
+
   bool _comparteCoche = false;
   bool _comparteAlojamiento = false;
 
@@ -107,6 +109,27 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     _instagramController.dispose();
     _utmbController.dispose();
     super.dispose();
+  }
+
+  // Traduce los deportes únicamente para mostrarlos.
+  // Los valores originales se conservan para Firebase.
+  String _traducirDeporte(String deporte) {
+    switch (deporte) {
+      case 'Trail Running':
+        return context.l10n.deporteTrailRunning;
+      case 'Triatlón':
+        return context.l10n.deporteTriatlon;
+      case 'Natación':
+        return context.l10n.deporteNatacion;
+      case 'Ciclismo':
+        return context.l10n.deporteCiclismo;
+      case 'BTT':
+        return context.l10n.deporteBtt;
+      case 'Atletismo':
+        return context.l10n.deporteAtletismo;
+      default:
+        return deporte;
+    }
   }
 
   Future<void> _seleccionarFechaNacimiento() async {
@@ -218,9 +241,9 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     final colorTexto = isDark ? Colors.white : Colores.fondo;
 
     return InputDecoration(
-      labelStyle: TextStyle(color: colorTexto.withOpacity(0.8)),
+      labelStyle: TextStyle(color: colorTexto.withValues(alpha: 0.8)),
       enabledBorder: UnderlineInputBorder(
-        borderSide: BorderSide(color: colorTexto.withOpacity(0.5)),
+        borderSide: BorderSide(color: colorTexto.withValues(alpha: 0.5)),
       ),
       focusedBorder: UnderlineInputBorder(
         borderSide: BorderSide(color: colorTexto, width: 2),
@@ -368,7 +391,7 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                                 vertical: 15, horizontal: 10),
                             decoration: BoxDecoration(
                               border:
-                                  Border.all(color: colorTexto.withOpacity(0.5)),
+                                  Border.all(color: colorTexto.withValues(alpha: 0.5)),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Row(
@@ -381,7 +404,7 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                                           .format(_fechaNacimiento!),
                                   style: TextStyle(
                                       color: _fechaNacimiento == null
-                                          ? colorTexto.withOpacity(0.7)
+                                          ? colorTexto.withValues(alpha: 0.7)
                                           : colorTexto),
                                 ),
                                 Icon(Icons.calendar_today,
@@ -465,8 +488,10 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 12, vertical: 6),
                               ),
-                              child: Text(deporte,
-                                  style: const TextStyle(fontSize: 12)),
+                              child: Text(
+                                _traducirDeporte(deporte),
+                                style: const TextStyle(fontSize: 12),
+                              ),
                             );
                           }).toList(),
                         ),
