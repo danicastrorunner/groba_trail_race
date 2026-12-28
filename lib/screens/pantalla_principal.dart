@@ -374,7 +374,7 @@ class TarjetaResumen extends StatelessWidget {
               final inscritos = mapaInscritos[carrera.id] ?? 0;
               final interesados = mapaInteresados[carrera.id] ?? 0;
 
-              String texto = context.l10n.sinIntrepidos;
+              String texto = context.l10n.sinInteresados;
               Color color = Colors.red;
 
               if (inscritos > 0) {

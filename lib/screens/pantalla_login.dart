@@ -114,6 +114,180 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
     }
   }
 
+  /// ✅ NUEVO: diálogo para solicitar el restablecimiento de contraseña.
+  /// Usa el mismo gradiente que el resto de la app.
+  Future<void> _recuperarContrasena() async {
+    final emailPrefill = emailController.text.trim();
+    final TextEditingController resetEmailController =
+        TextEditingController(text: emailPrefill);
+    final GlobalKey<FormState> resetFormKey = GlobalKey<FormState>();
+
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
+        final colorTexto = isDark ? Colors.white : Colores.fondo;
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(20),
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colores.fondo1, Colores.fondo2, Colores.fondo3],
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.recuperarContrasena,
+                    style: TextStyle(
+                      color: colorTexto,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  Form(
+                    key: resetFormKey,
+                    child: TextFormField(
+                      controller: resetEmailController,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      style: TextStyle(color: colorTexto),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.correoElectronico,
+                        labelStyle: TextStyle(color: colorTexto),
+                        prefixIcon: Icon(Icons.email, color: colorTexto),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(
+                            color: colorTexto.withValues(alpha: 0.5),
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide:
+                              BorderSide(color: colorTexto, width: 2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        errorBorder: OutlineInputBorder(
+                          borderSide:
+                              const BorderSide(color: Colors.red, width: 2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        focusedErrorBorder: OutlineInputBorder(
+                          borderSide:
+                              const BorderSide(color: Colors.red, width: 2),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        errorStyle: const TextStyle(color: Colors.red),
+                      ),
+                      validator: _validarEmail,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(
+                          context.l10n.cancelar,
+                          style: TextStyle(
+                            color: colorTexto.withValues(alpha: 0.8),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          if (resetFormKey.currentState!.validate()) {
+                            Navigator.pop(dialogContext, true);
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colores.principal,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          context.l10n.enviar,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (confirmado != true) return;
+
+    final email = resetEmailController.text.trim();
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.correoRestablecimientoEnviado),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String mensaje;
+      switch (e.code) {
+        case 'user-not-found':
+          mensaje = context.l10n.cuentaNoExisteCorreo;
+          break;
+        case 'invalid-email':
+          mensaje = context.l10n.correoFormatoInvalido;
+          break;
+        case 'too-many-requests':
+          mensaje = context.l10n.demasiadosIntentos;
+          break;
+        case 'network-request-failed':
+          mensaje = context.l10n.sinConexionInternet;
+          break;
+        default:
+          mensaje = context.l10n.errorRestablecerContrasena;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(mensaje),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.errorRestablecerContrasena),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -242,7 +416,21 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
                         ),
                         validator: _validarPassword,
                       ),
-                      const SizedBox(height: 35),
+                      // ✅ NUEVO: enlace "¿Olvidaste tu contraseña?"
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _cargando ? null : _recuperarContrasena,
+                          child: Text(
+                            context.l10n.olvidasteContrasena,
+                            style: TextStyle(
+                              color: colorTexto,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 15),
                       ElevatedButton(
                         onPressed: _cargando ? null : iniciarSesion,
                         style: ElevatedButton.styleFrom(

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -580,8 +579,7 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
       },
     );
   }
-
-  Widget _seccionHistorial(BuildContext context) {
+    Widget _seccionHistorial(BuildContext context) {
     if (!_puedeVerHistorial) return const SizedBox.shrink();
 
     final colorTexto = Theme.of(context).colorScheme.onSurface;
@@ -598,14 +596,16 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
         children: [
           Row(
             children: [
-              const Icon(Icons.history, color: Colors.deepPurple),
+              // ✅ ANTES: Colors.deepPurple
+              Icon(Icons.history, color: Colores.principal),
               const SizedBox(width: 10),
               Text(
                 context.l10n.historialActividad,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
-                  color: colorTexto,
+                  // ✅ ANTES: colorTexto
+                  color: Colores.principal,
                 ),
               ),
             ],
@@ -733,7 +733,8 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(icono, color: Colors.deepPurple, size: 20),
+          // ✅ ANTES: Colors.deepPurple
+          Icon(icono, color: Colores.principal, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

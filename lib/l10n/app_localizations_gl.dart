@@ -120,7 +120,7 @@ class AppLocalizationsGl extends AppLocalizations {
   String get noHayCarreras => 'Non hai carreiras no calendario.';
 
   @override
-  String get sinIntrepidos => 'Sen intrépidos';
+  String get sinInteresados => 'Non hai interesados, ¡sé o primeiro!';
 
   @override
   String get inscritosLabel => 'inscritos';
@@ -522,6 +522,23 @@ class AppLocalizationsGl extends AppLocalizations {
 
   @override
   String get misReportes => 'Os meus informes';
+
+  @override
+  String get recuperarContrasena => 'Recuperar contrasinal';
+
+  @override
+  String get enviar => 'Enviar';
+
+  @override
+  String get olvidasteContrasena => 'Esqueciches o teu contrasinal?';
+
+  @override
+  String get correoRestablecimientoEnviado =>
+      'Enviámosche un correo para restablecer o contrasinal. Revisa a túa bandexa de entrada.';
+
+  @override
+  String get errorRestablecerContrasena =>
+      'Non se puido enviar o correo de restablecemento. Téntao de novo.';
 
   @override
   String get verMisReportes => 'Ver o estado dos teus informes';

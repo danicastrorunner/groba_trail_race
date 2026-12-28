@@ -318,11 +318,11 @@ abstract class AppLocalizations {
   /// **'No hay carreras en el calendario.'**
   String get noHayCarreras;
 
-  /// No description provided for @sinIntrepidos.
+  /// No description provided for @sinInteresados.
   ///
   /// In es, this message translates to:
-  /// **'Sin intrépidos'**
-  String get sinIntrepidos;
+  /// **'No hay interesados, ¡sé el primero!'**
+  String get sinInteresados;
 
   /// No description provided for @inscritosLabel.
   ///
@@ -1109,6 +1109,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Mis reportes'**
   String get misReportes;
+
+  /// No description provided for @recuperarContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Recuperar contraseña'**
+  String get recuperarContrasena;
+
+  /// No description provided for @enviar.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar'**
+  String get enviar;
+
+  /// No description provided for @olvidasteContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Olvidaste tu contraseña?'**
+  String get olvidasteContrasena;
+
+  /// No description provided for @correoRestablecimientoEnviado.
+  ///
+  /// In es, this message translates to:
+  /// **'Te hemos enviado un correo para restablecer la contraseña. Revisa tu bandeja de entrada.'**
+  String get correoRestablecimientoEnviado;
+
+  /// No description provided for @errorRestablecerContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo enviar el correo de restablecimiento. Inténtalo de nuevo.'**
+  String get errorRestablecerContrasena;
 
   /// No description provided for @verMisReportes.
   ///

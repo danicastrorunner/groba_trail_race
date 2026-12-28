@@ -13,7 +13,7 @@ import '../../screens/pantalla_deportistas.dart';
 import '../../screens/pantalla_noticias.dart';
 import '../../screens/pantalla_tienda.dart';
 import '../../screens/pantalla_ajustes.dart';
-import '../../screens/pantalla_perfil.dart';
+import '../../screens/pantalla_ficha_deportista.dart';   // ✅ NUEVO (antes pantalla_perfil)
 
 class MenuLateral extends StatelessWidget {
   const MenuLateral({super.key});
@@ -49,7 +49,9 @@ class MenuLateral extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                              builder: (context) => const PantallaPerfil()),
+                              builder: (context) =>
+                                  PantallaFichaDeportista(
+                                      deportista: deportista)),
                         );
                       },
                       child: UserAccountsDrawerHeader(

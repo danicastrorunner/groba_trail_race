@@ -120,7 +120,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get noHayCarreras => 'Não há corridas no calendário.';
 
   @override
-  String get sinIntrepidos => 'Sem intrépidos';
+  String get sinInteresados => 'Não há interessados, sê o primeiro!';
 
   @override
   String get inscritosLabel => 'inscritos';
@@ -524,6 +524,23 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get misReportes => 'Meus relatórios';
+
+  @override
+  String get recuperarContrasena => 'Recuperar palavra-passe';
+
+  @override
+  String get enviar => 'Enviar';
+
+  @override
+  String get olvidasteContrasena => 'Esqueceste-te da tua palavra-passe?';
+
+  @override
+  String get correoRestablecimientoEnviado =>
+      'Enviámos-te um email para redefinir a palavra-passe. Verifica a tua caixa de entrada.';
+
+  @override
+  String get errorRestablecerContrasena =>
+      'Não foi possível enviar o email de redefinição. Tenta novamente.';
 
   @override
   String get verMisReportes => 'Ver o estado dos teus relatórios';
