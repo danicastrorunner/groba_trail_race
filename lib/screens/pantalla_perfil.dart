@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +8,7 @@ import '../config/colores.dart';
 import 'pantalla_editar_perfil.dart';
 import '../utils/extensions.dart';
 import '../utils/traducciones_enums.dart';
+import '../enums/categoria_trail.dart';   // ✅ NUEVO
 
 class PantallaPerfil extends StatefulWidget {
   const PantallaPerfil({super.key});
@@ -60,6 +60,22 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
       default:
         return deporte.split('.').last;
     }
+  }
+
+  /// ✅ NUEVO: traduce la categoría favorita tanto si llega como enum
+  /// como si llega como String (Firestore guarda "maratonMontana", etc.)
+  String _traducirCategoriaFavorita(BuildContext context, dynamic valor) {
+    if (valor == null) return '';
+    if (valor is CategoriaTrail) {
+      return valor.nombreTraducido(context);
+    }
+    final clave = valor.toString().split('.').last;
+    for (final cat in CategoriaTrail.values) {
+      if (cat.name == clave) {
+        return cat.nombreTraducido(context);
+      }
+    }
+    return clave;
   }
 
   Future<void> _abrirUrl(String url) async {
@@ -391,11 +407,11 @@ class _PantallaPerfilState extends State<PantallaPerfil> {
                                 ),
                               ),
                               const SizedBox(height: 5),
+                              // ✅ ANTES: deportista.categoriaFavorita!.nombreTraducido(context)
+                              // ✅ AHORA: función que maneja enum o String
                               Text(
-                                deportista.categoriaFavorita != null
-                                    ? deportista.categoriaFavorita!
-                                        .nombreTraducido(context)
-                                    : '',
+                                _traducirCategoriaFavorita(
+                                    context, deportista.categoriaFavorita),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
