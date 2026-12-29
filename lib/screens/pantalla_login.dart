@@ -59,13 +59,27 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
 
     setState(() => _cargando = true);
 
+    final email = emailController.text.trim();
+    final password = passwordController.text;
+
     try {
+      // 1️⃣ Primer intento de login
       await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: emailController.text.trim(),
-        password: passwordController.text,
+        email: email,
+        password: password,
       );
 
-      // ✅ Fuerza a Firebase a re-evaluar el usuario y emitir el cambio
+      // 2️⃣ Workaround bug #18796:
+      //    Si después de un signOut() manual el stream de auth no emite,
+      //    forzamos un signOut() + signIn() para que Dart vea el cambio
+      //    y la UI navegue correctamente.
+      await FirebaseAuth.instance.signOut();
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      // 3️⃣ Forzar reload del usuario por si acaso
       await FirebaseAuth.instance.currentUser?.reload();
 
       if (!mounted) return;
