@@ -324,6 +324,18 @@ abstract class AppLocalizations {
   /// **'No hay interesados, ¡sé el primero!'**
   String get sinInteresados;
 
+  /// No description provided for @nombreCaracteresInvalidos.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre solo puede contener letras, espacios, apóstrofes y guiones.'**
+  String get nombreCaracteresInvalidos;
+
+  /// No description provided for @apellidosCaracteresInvalidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Los apellidos solo pueden contener letras, espacios, apóstrofes y guiones.'**
+  String get apellidosCaracteresInvalidos;
+
   /// No description provided for @inscritosLabel.
   ///
   /// In es, this message translates to:

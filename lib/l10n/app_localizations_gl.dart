@@ -123,6 +123,14 @@ class AppLocalizationsGl extends AppLocalizations {
   String get sinInteresados => 'Non hai interesados, ¡sé o primeiro!';
 
   @override
+  String get nombreCaracteresInvalidos =>
+      'O nome só pode conter letras, espazos, apóstrofes e guións.';
+
+  @override
+  String get apellidosCaracteresInvalidos =>
+      'Os apelidos só poden conter letras, espazos, apóstrofes e guións.';
+
+  @override
   String get inscritosLabel => 'inscritos';
 
   @override

@@ -42,6 +42,8 @@
   "avisoNoticia": "Nueva noticia",
   "noHayCarreras": "No hay carreras en el calendario.",
   "sinInteresados": "No hay interesados, ¡sé el primero!",
+  "nombreCaracteresInvalidos": "El nombre solo puede contener letras, espacios, apóstrofes y guiones.",
+  "apellidosCaracteresInvalidos": "Los apellidos solo pueden contener letras, espacios, apóstrofes y guiones.",
   "inscritosLabel": "inscritos",
   "interesadosLabel": "interesados",
   "errorCargarFrase": "Error al cargar la frase de Benito: ",

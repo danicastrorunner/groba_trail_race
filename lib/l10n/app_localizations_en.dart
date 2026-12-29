@@ -123,6 +123,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sinInteresados => 'No interested yet, be the first!';
 
   @override
+  String get nombreCaracteresInvalidos =>
+      'The name can only contain letters, spaces, apostrophes and hyphens.';
+
+  @override
+  String get apellidosCaracteresInvalidos =>
+      'The surname can only contain letters, spaces, apostrophes and hyphens.';
+
+  @override
   String get inscritosLabel => 'registered';
 
   @override

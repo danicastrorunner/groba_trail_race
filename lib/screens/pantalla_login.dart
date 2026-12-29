@@ -31,7 +31,9 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
     }
 
     final email = valor.trim();
-    final regex = RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,}$');
+    final regex = RegExp(
+      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+    );
 
     if (!regex.hasMatch(email)) {
       return context.l10n.correoFormatoInvalido;
@@ -62,6 +64,9 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
         email: emailController.text.trim(),
         password: passwordController.text,
       );
+
+      // ✅ Fuerza a Firebase a re-evaluar el usuario y emitir el cambio
+      await FirebaseAuth.instance.currentUser?.reload();
 
       if (!mounted) return;
       Navigator.pop(context);
@@ -114,8 +119,6 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
     }
   }
 
-  /// ✅ NUEVO: diálogo para solicitar el restablecimiento de contraseña.
-  /// Usa el mismo gradiente que el resto de la app.
   Future<void> _recuperarContrasena() async {
     final emailPrefill = emailController.text.trim();
     final TextEditingController resetEmailController =
@@ -416,7 +419,6 @@ class _PantallaInicioSesionState extends State<PantallaInicioSesion> {
                         ),
                         validator: _validarPassword,
                       ),
-                      // ✅ NUEVO: enlace "¿Olvidaste tu contraseña?"
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(

@@ -75,6 +75,8 @@
   "avisoNoticia": "New article",
   "noHayCarreras": "No races in the calendar.",
   "sinInteresados": "No interested yet, be the first!",
+  "nombreCaracteresInvalidos": "The name can only contain letters, spaces, apostrophes and hyphens.",
+  "apellidosCaracteresInvalidos": "The surname can only contain letters, spaces, apostrophes and hyphens.",
   "inscritosLabel": "registered",
   "interesadosLabel": "interested",
   "errorCargarFrase": "Error loading Benito's quote: ",

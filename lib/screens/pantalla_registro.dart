@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -43,6 +42,10 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
     if (valor.trim().length < 2) {
       return context.l10n.nombreDemasiadoCorto;
     }
+    final regex = RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑçÇ\s'\-]+$");
+    if (!regex.hasMatch(valor.trim())) {
+      return context.l10n.nombreCaracteresInvalidos;
+    }
     return null;
   }
 
@@ -53,6 +56,10 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
     if (valor.trim().length < 2) {
       return context.l10n.apellidosDemasiadoCortos;
     }
+    final regex = RegExp(r"^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑçÇ\s'\-]+$");
+    if (!regex.hasMatch(valor.trim())) {
+      return context.l10n.apellidosCaracteresInvalidos;
+    }
     return null;
   }
 
@@ -60,7 +67,9 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
     if (valor == null || valor.trim().isEmpty) {
       return context.l10n.introduceCorreo;
     }
-    final regex = RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,}$');
+    final regex = RegExp(
+      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+    );
     if (!regex.hasMatch(valor.trim())) {
       return context.l10n.correoFormatoInvalido;
     }
@@ -93,17 +102,17 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
     setState(() => _cargando = true);
 
     try {
-      // 1. Crear usuario en Firebase Auth
       final credencial =
           await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
 
-      // 2. Actualizar el perfil con el nombre
       await credencial.user?.updateDisplayName(
         '${nombreController.text.trim()} ${apellidosController.text.trim()}',
       );
+
+      await credencial.user?.reload();
 
       if (!mounted) return;
       Navigator.pop(context);
@@ -150,7 +159,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
     }
   }
 
-  /// Construye un TextFormField con el estilo de la app.
   Widget _campoTexto({
     required TextEditingController controller,
     required String label,
@@ -217,7 +225,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
         child: SafeArea(
           child: Column(
             children: [
-              // --- Cabecera ---
               Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -238,8 +245,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
                   ],
                 ),
               ),
-
-              // --- Contenido ---
               Expanded(
                 child: Form(
                   key: _formKey,
@@ -260,8 +265,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
                         ),
                       ),
                       const SizedBox(height: 30),
-
-                      // --- Nombre ---
                       _campoTexto(
                         controller: nombreController,
                         label: context.l10n.nombreLabel,
@@ -270,8 +273,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
                         colorTexto: colorTexto,
                       ),
                       const SizedBox(height: 20),
-
-                      // --- Apellidos ---
                       _campoTexto(
                         controller: apellidosController,
                         label: context.l10n.apellidosLabel,
@@ -280,8 +281,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
                         colorTexto: colorTexto,
                       ),
                       const SizedBox(height: 20),
-
-                      // --- Email ---
                       _campoTexto(
                         controller: emailController,
                         label: context.l10n.correoElectronico,
@@ -291,8 +290,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
                         colorTexto: colorTexto,
                       ),
                       const SizedBox(height: 20),
-
-                      // --- Contraseña ---
                       _campoTexto(
                         controller: passwordController,
                         label: context.l10n.contrasena,
@@ -314,8 +311,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
                         ),
                       ),
                       const SizedBox(height: 20),
-
-                      // --- Confirmar contraseña ---
                       _campoTexto(
                         controller: confirmarPasswordController,
                         label: context.l10n.confirmarContrasenaLabel,
@@ -339,8 +334,6 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
                         onFieldSubmitted: (_) => registrarUsuario(),
                       ),
                       const SizedBox(height: 35),
-
-                      // --- Botón Crear cuenta ---
                       ElevatedButton(
                         onPressed: _cargando ? null : registrarUsuario,
                         style: ElevatedButton.styleFrom(

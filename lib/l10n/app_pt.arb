@@ -42,6 +42,8 @@
   "avisoNoticia": "Nova notícia",
   "noHayCarreras": "Não há corridas no calendário.",
   "sinInteresados": "Não há interessados, sê o primeiro!",
+  "nombreCaracteresInvalidos": "O nome só pode conter letras, espaços, apóstrofes e hífens.",
+  "apellidosCaracteresInvalidos": "Os apelidos só podem conter letras, espaços, apóstrofes e hífens.",
   "inscritosLabel": "inscritos",
   "interesadosLabel": "interessados",
   "errorCargarFrase": "Erro ao carregar a frase do Benito: ",
