@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../models/deportista.dart';
 import '../models/carrera.dart';
@@ -579,7 +580,8 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
       },
     );
   }
-    Widget _seccionHistorial(BuildContext context) {
+
+  Widget _seccionHistorial(BuildContext context) {
     if (!_puedeVerHistorial) return const SizedBox.shrink();
 
     final colorTexto = Theme.of(context).colorScheme.onSurface;
@@ -596,7 +598,6 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
         children: [
           Row(
             children: [
-              // ✅ ANTES: Colors.deepPurple
               Icon(Icons.history, color: Colores.principal),
               const SizedBox(width: 10),
               Text(
@@ -604,7 +605,6 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
-                  // ✅ ANTES: colorTexto
                   color: Colores.principal,
                 ),
               ),
@@ -721,8 +721,7 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
       ),
     );
   }
-
-  Widget _filaHistorial({
+    Widget _filaHistorial({
     required BuildContext context,
     required IconData icono,
     required String titulo,
@@ -733,7 +732,6 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          // ✅ ANTES: Colors.deepPurple
           Icon(icono, color: Colores.principal, size: 20),
           const SizedBox(width: 12),
           Expanded(
@@ -966,7 +964,7 @@ class _PantallaFichaDeportistaState extends State<PantallaFichaDeportista> {
                             backgroundColor: colorTexto,
                             backgroundImage:
                                 d.foto != null && d.foto!.isNotEmpty
-                                    ? NetworkImage(d.foto!)
+                                    ? CachedNetworkImageProvider(d.foto!)
                                     : null,
                             child: d.foto == null || d.foto!.isEmpty
                                 ? Icon(

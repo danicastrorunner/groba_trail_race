@@ -1,5 +1,6 @@
 // lib/widgets/carrera/ficha_carrera_modal.dart
 import 'package:flutter/material.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../../config/colores.dart';
 import '../../models/carrera.dart';
@@ -79,8 +80,16 @@ class _FichaCarreraModal extends StatelessWidget {
                       top: BorderSide(color: colorProvincia, width: 6),
                     ),
                   ),
-                  child:
-                      Image.network(carrera.bannerUrl!, fit: BoxFit.contain),
+                  child: CachedNetworkImage(
+                    imageUrl: carrera.bannerUrl!,
+                    fit: BoxFit.contain,
+                    placeholder: (_, __) => const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                    errorWidget: (_, __, ___) => const Center(
+                      child: Icon(Icons.broken_image, size: 48),
+                    ),
+                  ),
                 ),
               )
             else

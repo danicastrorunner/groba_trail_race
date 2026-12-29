@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../config/colores.dart';
 import '../models/producto.dart';
 import '../services/tienda_service.dart';
-import '../utils/responsive.dart';                 // ✅ NUEVO
+import '../utils/responsive.dart';
 import '../widgets/comunes/esqueleto_app.dart';
 import '../utils/extensions.dart';
 import 'pantalla_detalle_producto.dart';
@@ -286,7 +287,23 @@ class _TarjetaProducto extends StatelessWidget {
                     .onSurface
                     .withValues(alpha: 0.1),
                 child: producto.imagenUrl.isNotEmpty
-                    ? Image.network(producto.imagenUrl, fit: BoxFit.cover)
+                    ? CachedNetworkImage(
+                        imageUrl: producto.imagenUrl,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                        errorWidget: (_, __, ___) => Center(
+                          child: Icon(
+                            Icons.broken_image,
+                            size: 50,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.3),
+                          ),
+                        ),
+                      )
                     : Center(
                         child: Icon(
                           Icons.image,

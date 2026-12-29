@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../models/deportista.dart';
 import '../services/deportista_service.dart';
@@ -481,7 +482,8 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                                       backgroundColor: Colores.principal,
                                       backgroundImage:
                                           deportista.foto.isNotEmpty
-                                              ? NetworkImage(deportista.foto)
+                                              ? CachedNetworkImageProvider(
+                                                  deportista.foto)
                                               : null,
                                       child: deportista.foto.isEmpty
                                           ? const Icon(Icons.person,
@@ -500,7 +502,6 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                                           color: Colores.principal,
                                           fontSize: 12),
                                     ),
-                                    // ✅ Solo flecha: el número de participaciones ya está en la ficha
                                     trailing: Icon(
                                       Icons.chevron_right,
                                       color: Theme.of(context)

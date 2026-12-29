@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../../config/colores.dart';
 import '../../models/carrera.dart';
@@ -75,10 +76,13 @@ class TarjetaCarreraVisual extends StatelessWidget {
                               padding: const EdgeInsets.all(6),
                               child: Hero(
                                 tag: 'banner_${carrera.id}',
-                                child: Image.network(
-                                  carrera.bannerUrl!,
+                                child: CachedNetworkImage(
+                                  imageUrl: carrera.bannerUrl!,
                                   fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => const Center(
+                                  placeholder: (_, __) => const Center(
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                  errorWidget: (_, __, ___) => const Center(
                                     child: Icon(Icons.broken_image, size: 48),
                                   ),
                                 ),

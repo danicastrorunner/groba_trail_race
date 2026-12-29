@@ -24,7 +24,7 @@ abstract class TextosBase {
   String get verTodas;
   String get avisoNoticia;
   String get noHayCarreras;
-  String get sinIntrepidos;
+  String get sinInteresados;
   String get inscritosLabel;
   String get interesadosLabel;
   String get errorCargarFrase;

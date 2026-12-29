@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../config/colores.dart';
 import '../models/producto.dart';
@@ -103,7 +104,20 @@ class _PantallaDetalleProductoState extends State<PantallaDetalleProducto> {
                       child: p.imagenUrl.isNotEmpty
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(20),
-                              child: Image.network(p.imagenUrl, fit: BoxFit.cover),
+                              child: CachedNetworkImage(
+                                imageUrl: p.imagenUrl,
+                                fit: BoxFit.cover,
+                                placeholder: (_, __) => const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                                errorWidget: (_, __, ___) => Center(
+                                  child: Icon(
+                                    Icons.broken_image,
+                                    size: 80,
+                                    color: colorTexto.withValues(alpha: 0.3),
+                                  ),
+                                ),
+                              ),
                             )
                           : Center(
                               child: Icon(Icons.image, size: 80, color: colorTexto.withValues(alpha: 0.3)),

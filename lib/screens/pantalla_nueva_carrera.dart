@@ -1,4 +1,3 @@
-
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../config/colores.dart';
 import '../utils/extensions.dart';
@@ -475,9 +475,15 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
     if (_bannerUrlActual != null && _bannerUrlActual!.trim().isNotEmpty) {
       return Padding(
         padding: const EdgeInsets.all(6),
-        child: Image.network(
-          _bannerUrlActual!.trim(),
+        child: CachedNetworkImage(
+          imageUrl: _bannerUrlActual!.trim(),
           fit: BoxFit.contain,
+          placeholder: (_, __) => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          errorWidget: (_, __, ___) => const Center(
+            child: Icon(Icons.broken_image, size: 40),
+          ),
         ),
       );
     }

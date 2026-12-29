@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../config/colores.dart';
 import '../models/carrera.dart';
@@ -11,9 +12,9 @@ import '../services/deportista_service.dart';
 import '../services/inscripcion_service.dart';
 import '../services/compartir_service.dart';
 import '../utils/extensions.dart';
-import '../utils/responsive.dart';                 // ✅ NUEVO
+import '../utils/responsive.dart';
 import '../widgets/carrera/tablon_anuncios.dart';
-import '../widgets/comunes/boton_favorito.dart';   // ✅ NUEVO
+import '../widgets/comunes/boton_favorito.dart';
 import 'pantalla_nueva_carrera.dart';
 
 class PantallaDetalleCarrera extends StatefulWidget {
@@ -147,19 +148,16 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
           children: [
             InteractiveViewer(
               child: Center(
-                child: Image.network(
-                  url,
+                child: CachedNetworkImage(
+                  imageUrl: url,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Center(
+                  placeholder: (_, __) => const Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
+                  errorWidget: (_, __, ___) => const Center(
                     child: Icon(Icons.broken_image,
                         color: Colors.white54, size: 48),
                   ),
-                  loadingBuilder: (context, child, progress) {
-                    if (progress == null) return child;
-                    return const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
-                    );
-                  },
                 ),
               ),
             ),
@@ -343,14 +341,12 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      // ✅ NUEVO: botón favorito
                       BotonFavorito(
                         carreraId: c.id,
                         size: 24,
                         colorActivo: Colors.amber,
                         colorInactivo: colorTexto,
                       ),
-                      // ✅ Botón compartir
                       IconButton(
                         icon: Icon(Icons.share, color: colorTexto),
                         tooltip: 'Compartir carrera',
@@ -367,7 +363,6 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                   ),
                 ),
                 Expanded(
-                  // ✅ Centrado en pantallas grandes
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(
@@ -415,10 +410,15 @@ class _PantallaDetalleCarreraState extends State<PantallaDetalleCarrera> {
                                             ),
                                             child: Hero(
                                               tag: 'banner_${c.id}',
-                                              child: Image.network(
-                                                c.bannerUrl!.trim(),
+                                              child: CachedNetworkImage(
+                                                imageUrl: c.bannerUrl!.trim(),
                                                 fit: BoxFit.contain,
-                                                errorBuilder: (_, __, ___) =>
+                                                placeholder: (_, __) =>
+                                                    const Center(
+                                                  child:
+                                                      CircularProgressIndicator(),
+                                                ),
+                                                errorWidget: (_, __, ___) =>
                                                     const Center(
                                                   child: Icon(
                                                       Icons.broken_image,

@@ -30,6 +30,7 @@ dependencies:
   shared_preferences: ^2.3.2
   package_info_plus: ^10.2.2
   table_calendar: ^3.2.1
+  cached_network_image_ce: ^4.6.4        # ✅ NUEVO: caché de imágenes
 
 dev_dependencies:
   flutter_test:

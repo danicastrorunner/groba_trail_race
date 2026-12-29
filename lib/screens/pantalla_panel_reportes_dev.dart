@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../config/colores.dart';
 import '../utils/extensions.dart';
@@ -257,10 +257,16 @@ class _TarjetaReporte extends StatelessWidget {
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  reporte.imagenUrl!,
+                child: CachedNetworkImage(
+                  imageUrl: reporte.imagenUrl!,
                   height: 150,
                   fit: BoxFit.cover,
+                  placeholder: (_, __) => const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                  errorWidget: (_, __, ___) => const Center(
+                    child: Icon(Icons.broken_image, size: 40),
+                  ),
                 ),
               ),
             ],

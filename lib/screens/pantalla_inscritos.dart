@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../models/carrera.dart';
 import '../enums/estado_inscripcion.dart';
@@ -701,10 +701,13 @@ class _TarjetaInscrito extends StatelessWidget {
                               carrera.bannerUrl!.isNotEmpty
                           ? Hero(
                               tag: 'banner_${carrera.id}',
-                              child: Image.network(
-                                carrera.bannerUrl!,
+                              child: CachedNetworkImage(
+                                imageUrl: carrera.bannerUrl!,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Center(
+                                placeholder: (_, __) => const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                                errorWidget: (_, __, ___) => const Center(
                                   child: Icon(Icons.broken_image, size: 48),
                                 ),
                               ),

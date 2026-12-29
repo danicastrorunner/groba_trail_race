@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../../config/colores.dart';
 import '../../models/deportista.dart';
 import '../../services/deportista_service.dart';
+import '../../services/sonido_service.dart';
 import '../../utils/extensions.dart';
 
 import '../../screens/pantalla_principal.dart';
@@ -13,7 +15,8 @@ import '../../screens/pantalla_deportistas.dart';
 import '../../screens/pantalla_noticias.dart';
 import '../../screens/pantalla_tienda.dart';
 import '../../screens/pantalla_ajustes.dart';
-import '../../screens/pantalla_ficha_deportista.dart';   // ✅ NUEVO (antes pantalla_perfil)
+import '../../screens/pantalla_ficha_deportista.dart';
+import '../../screens/pantalla_bienvenida.dart';
 
 class MenuLateral extends StatelessWidget {
   const MenuLateral({super.key});
@@ -65,7 +68,7 @@ class MenuLateral extends StatelessWidget {
                           backgroundColor: Colores.fondo,
                           backgroundImage: deportista.foto != null &&
                                   deportista.foto!.isNotEmpty
-                              ? NetworkImage(deportista.foto!)
+                              ? CachedNetworkImageProvider(deportista.foto!)
                               : null,
                           child: deportista.foto == null ||
                                   deportista.foto!.isEmpty
@@ -165,7 +168,17 @@ class MenuLateral extends StatelessWidget {
                       leading: const Icon(Icons.logout),
                       title: Text(context.l10n.cerrarSesion),
                       onTap: () async {
+                        await SonidoService().reproducir(SonidoApp.salida);
                         await FirebaseAuth.instance.signOut();
+                        if (context.mounted) {
+                          Navigator.pop(context); // cierra el drawer
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const PantallaBienvenida()),
+                            (route) => false,
+                          );
+                        }
                       },
                     ),
                   ],

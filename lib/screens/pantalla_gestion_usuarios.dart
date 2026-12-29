@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../config/colores.dart';
 import '../enums/rol_usuario.dart';
@@ -396,7 +396,7 @@ class _TarjetaUsuario extends StatelessWidget {
               radius: 24,
               backgroundColor: inactivo ? Colors.grey : colorRol,
               backgroundImage: deportista.foto.isNotEmpty
-                  ? NetworkImage(deportista.foto)
+                  ? CachedNetworkImageProvider(deportista.foto)
                   : null,
               child: deportista.foto.isEmpty
                   ? Text(

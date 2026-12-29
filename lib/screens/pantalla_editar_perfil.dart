@@ -1,8 +1,8 @@
-
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
 
 import '../models/deportista.dart';
 import '../services/deportista_service.dart';
@@ -265,7 +265,7 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     if (_imagenSeleccionada != null) {
       imagenMostrar = FileImage(_imagenSeleccionada!);
     } else if (_urlFotoActual != null && _urlFotoActual!.isNotEmpty) {
-      imagenMostrar = NetworkImage(_urlFotoActual!);
+      imagenMostrar = CachedNetworkImageProvider(_urlFotoActual!);
     }
 
     return Scaffold(
@@ -390,8 +390,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                             padding: const EdgeInsets.symmetric(
                                 vertical: 15, horizontal: 10),
                             decoration: BoxDecoration(
-                              border:
-                                  Border.all(color: colorTexto.withValues(alpha: 0.5)),
+                              border: Border.all(
+                                  color: colorTexto.withValues(alpha: 0.5)),
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Row(
@@ -428,7 +428,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                             value: _categoriaSeleccionada,
                             decoration: const InputDecoration(
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(vertical: 15),
+                              contentPadding:
+                                  EdgeInsets.symmetric(vertical: 15),
                             ),
                             icon: Icon(Icons.arrow_drop_down,
                                 color: Colores.principal),
@@ -502,8 +503,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                         TextFormField(
                           controller: _stravaController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context)
-                              .copyWith(labelText: context.l10n.stravaPlaceholder),
+                          decoration: _estiloCampo(context).copyWith(
+                              labelText: context.l10n.stravaPlaceholder),
                         ),
                         const SizedBox(height: 20),
                         Text(context.l10n.instagramUrlLabel,
@@ -522,8 +523,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                         TextFormField(
                           controller: _utmbController,
                           style: TextStyle(color: colorTexto),
-                          decoration: _estiloCampo(context)
-                              .copyWith(labelText: context.l10n.utmbPlaceholder),
+                          decoration: _estiloCampo(context).copyWith(
+                              labelText: context.l10n.utmbPlaceholder),
                         ),
                         const SizedBox(height: 30),
                         Text(context.l10n.logisticaCarreras,
@@ -535,7 +536,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                           value: _comparteCoche,
                           onChanged: (val) =>
                               setState(() => _comparteCoche = val),
-                          activeColor: isDark ? Colors.white : Colores.principal,
+                          activeColor:
+                              isDark ? Colors.white : Colores.principal,
                           activeTrackColor: isDark ? Colors.white24 : null,
                         ),
                         SwitchListTile(
@@ -544,7 +546,8 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
                           value: _comparteAlojamiento,
                           onChanged: (val) =>
                               setState(() => _comparteAlojamiento = val),
-                          activeColor: isDark ? Colors.white : Colores.principal,
+                          activeColor:
+                              isDark ? Colors.white : Colores.principal,
                           activeTrackColor: isDark ? Colors.white24 : null,
                         ),
                         const SizedBox(height: 40),
