@@ -107,7 +107,10 @@ class MiAplicacion extends StatelessWidget {
 
               // --- NAVEGACIÓN ---
               home: StreamBuilder<User?>(
-                stream: FirebaseAuth.instance.authStateChanges(),
+                // ✅ ANTES: authStateChanges()
+                // ✅ AHORA: userChanges() — más reactivo, arregla el bug
+                //    del login tras logout (issue #18796 de flutterfire)
+                stream: FirebaseAuth.instance.userChanges(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Scaffold(
