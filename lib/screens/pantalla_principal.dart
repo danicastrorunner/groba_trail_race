@@ -272,8 +272,11 @@ class PantallaPrincipalState extends State<PantallaPrincipal> {
                     final ahoraUtc = DateTime.now().toUtc();
                     final inicioHoyUtc = DateTime.utc(
                         ahoraUtc.year, ahoraUtc.month, ahoraUtc.day);
+
+                    // ✅ Solo las 2 más cercanas en cada cajón
                     final calendarioCompleto = calendarioCompletoRaw
                         .where((c) => !c.fecha.isBefore(inicioHoyUtc))
+                        .take(2)
                         .toList();
 
                     final mapaInscritos = listaDatos.length > 2
@@ -288,7 +291,9 @@ class PantallaPrincipalState extends State<PantallaPrincipal> {
                       final numInscritos = mapaInscritos[carrera.id] ?? 0;
                       final numInteresados = mapaInteresados[carrera.id] ?? 0;
                       return numInscritos > 0 || numInteresados > 0;
-                    }).toList();
+                    })
+                        .take(2)   // ✅ solo las 2 más cercanas
+                        .toList();
 
                     return RefreshIndicator(
                       onRefresh: () async {
