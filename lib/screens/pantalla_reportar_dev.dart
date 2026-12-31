@@ -1,5 +1,5 @@
-
 import 'dart:io';
+import 'package:flutter/foundation.dart';                 // ✅ NUEVO: kIsWeb y Uint8List
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
@@ -26,7 +26,11 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
   final ImagePicker _picker = ImagePicker();
 
   String _tipo = 'bug';
+
+  // ✅ En móvil usamos File; en web usamos Uint8List
   File? _imagen;
+  Uint8List? _imagenBytes;
+
   bool _cargando = false;
 
   @override
@@ -36,15 +40,24 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
     super.dispose();
   }
 
+  // ✅ MODIFICADO: lee bytes siempre; File solo en móvil
   Future<void> _seleccionarImagen() async {
     final XFile? foto = await _picker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 70,
       maxWidth: 1280,
     );
-    if (foto != null && mounted) {
-      setState(() => _imagen = File(foto.path));
-    }
+    if (foto == null) return;
+
+    final bytes = await foto.readAsBytes();
+
+    if (!mounted) return;
+    setState(() {
+      _imagenBytes = bytes;
+      if (!kIsWeb) {
+        _imagen = File(foto.path);
+      }
+    });
   }
 
   Future<void> _enviar() async {
@@ -55,7 +68,9 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       final packageInfo = await PackageInfo.fromPlatform();
-      final plataforma = Platform.operatingSystem;
+
+      // ✅ En web Platform no existe; usamos un valor seguro
+      final plataforma = kIsWeb ? 'web' : Platform.operatingSystem;
 
       final reporte = ReporteDev(
         id: '',
@@ -70,8 +85,12 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
         plataforma: plataforma,
       );
 
-      // 1. Guardar en Firestore
-      await _reporteService.crearReporte(reporte, imagen: _imagen);
+      // 1. Guardar en Firestore (web con bytes, móvil con File)
+      if (kIsWeb && _imagenBytes != null) {
+        await _reporteService.crearReporteBytes(reporte, bytes: _imagenBytes);
+      } else {
+        await _reporteService.crearReporte(reporte, imagen: _imagen);
+      }
 
       // 2. Enviar email al desarrollador (mailto)
       await _enviarEmailAlDesarrollador(reporte);
@@ -97,7 +116,6 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
     }
   }
 
-  /// Envía un email al desarrollador con el reporte pre-rellenado.
   Future<void> _enviarEmailAlDesarrollador(ReporteDev reporte) async {
     final tipo = reporte.tipo == 'bug' ? 'Bug' : 'Mejora';
     final body = StringBuffer()
@@ -133,6 +151,10 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
+
+    // ✅ Bool para saber si hay imagen seleccionada en cualquier plataforma
+    final tieneImagen =
+        (kIsWeb && _imagenBytes != null) || (!kIsWeb && _imagen != null);
 
     return Scaffold(
       body: Container(
@@ -273,17 +295,23 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      if (_imagen != null)
+                      if (tieneImagen)
                         Stack(
                           alignment: Alignment.topRight,
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10),
-                              child: Image.file(
-                                _imagen!,
-                                height: 200,
-                                fit: BoxFit.cover,
-                              ),
+                              child: kIsWeb
+                                  ? Image.memory(
+                                      _imagenBytes!,
+                                      height: 200,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Image.file(
+                                      _imagen!,
+                                      height: 200,
+                                      fit: BoxFit.cover,
+                                    ),
                             ),
                             IconButton(
                               icon: const Icon(Icons.close,
@@ -291,7 +319,10 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
                               style: IconButton.styleFrom(
                                 backgroundColor: Colors.black54,
                               ),
-                              onPressed: () => setState(() => _imagen = null),
+                              onPressed: () => setState(() {
+                                _imagen = null;
+                                _imagenBytes = null;
+                              }),
                             ),
                           ],
                         ),
@@ -299,7 +330,7 @@ class _PantallaReportarDevState extends State<PantallaReportarDev> {
                         onPressed: _seleccionarImagen,
                         icon: const Icon(Icons.image),
                         label: Text(
-                          _imagen == null
+                          !tieneImagen
                               ? context.l10n.seleccionarImagenReporte
                               : context.l10n.cambiarImagenReporte,
                         ),

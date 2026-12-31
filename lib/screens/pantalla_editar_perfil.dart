@@ -1,8 +1,9 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';                 // ✅ NUEVO: kIsWeb y Uint8List
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
+import 'package:cached_network_image_ce/cached_network_image.dart';
 
 import '../models/deportista.dart';
 import '../services/deportista_service.dart';
@@ -70,7 +71,10 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
   bool _comparteAlojamiento = false;
 
   bool _isLoading = false;
+
+  // ✅ En móvil usamos File; en web usamos Uint8List
   File? _imagenSeleccionada;
+  Uint8List? _imagenBytes;
   String? _urlFotoActual;
 
   @override
@@ -111,8 +115,6 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     super.dispose();
   }
 
-  // Traduce los deportes únicamente para mostrarlos.
-  // Los valores originales se conservan para Firebase.
   String _traducirDeporte(String deporte) {
     switch (deporte) {
       case 'Trail Running':
@@ -150,16 +152,23 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     }
   }
 
+  // ✅ MODIFICADO: lee los bytes siempre (web y móvil) y File solo en móvil
   Future<void> _seleccionarImagen() async {
     final XFile? image = await _picker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 75,
     );
-    if (image != null) {
-      setState(() {
+    if (image == null) return;
+
+    final bytes = await image.readAsBytes();
+
+    if (!mounted) return;
+    setState(() {
+      _imagenBytes = bytes;
+      if (!kIsWeb) {
         _imagenSeleccionada = File(image.path);
-      });
-    }
+      }
+    });
   }
 
   Future<void> _guardarCambios() async {
@@ -177,7 +186,26 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     try {
       String? nuevaUrlFoto = _urlFotoActual;
 
-      if (_imagenSeleccionada != null) {
+      // ✅ Subida compatible con web (bytes) y móvil (file)
+      if (kIsWeb && _imagenBytes != null) {
+        final urlSubida = await _storageService.subirFotoPerfilBytes(
+          widget.deportista.id,
+          _imagenBytes!,
+        );
+        if (urlSubida != null) {
+          nuevaUrlFoto = urlSubida.toString();
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                  content: Text(context.l10n.errorSubirImagen),
+                  backgroundColor: Colors.red),
+            );
+            setState(() => _isLoading = false);
+          }
+          return;
+        }
+      } else if (!kIsWeb && _imagenSeleccionada != null) {
         final urlSubida = await _storageService.subirFotoPerfil(
           widget.deportista.id,
           _imagenSeleccionada!,
@@ -261,8 +289,11 @@ class _PantallaEditarPerfilState extends State<PantallaEditarPerfil> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorTexto = isDark ? Colors.white : Colores.fondo;
 
+    // ✅ Preview compatible con web (memory) y móvil (file)
     ImageProvider? imagenMostrar;
-    if (_imagenSeleccionada != null) {
+    if (kIsWeb && _imagenBytes != null) {
+      imagenMostrar = MemoryImage(_imagenBytes!);
+    } else if (!kIsWeb && _imagenSeleccionada != null) {
       imagenMostrar = FileImage(_imagenSeleccionada!);
     } else if (_urlFotoActual != null && _urlFotoActual!.isNotEmpty) {
       imagenMostrar = CachedNetworkImageProvider(_urlFotoActual!);

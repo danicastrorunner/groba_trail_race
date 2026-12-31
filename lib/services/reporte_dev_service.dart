@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
@@ -9,7 +10,7 @@ class ReporteDevService {
   final FirebaseStorage _storage = FirebaseStorage.instance;
 
   /// Crea un nuevo reporte. Si se pasa `imagen`, la sube a Storage y guarda
-  /// la URL en el reporte.
+  /// la URL en el reporte. (Móvil)
   Future<void> crearReporte(ReporteDev reporte, {File? imagen}) async {
     String? imagenUrl;
 
@@ -31,6 +32,29 @@ class ReporteDevService {
     await _db.collection('reportes_dev').add(reporteConImagen.toFirestore());
   }
 
+  /// ✅ NUEVO: Crea un reporte desde bytes (para web).
+  Future<void> crearReporteBytes(
+    ReporteDev reporte, {
+    Uint8List? bytes,
+  }) async {
+    String? imagenUrl;
+
+    if (bytes != null) {
+      try {
+        final ref = _storage.ref().child(
+              'reportes_dev/reporte_${DateTime.now().millisecondsSinceEpoch}.jpg',
+            );
+        await ref.putData(bytes);
+        imagenUrl = await ref.getDownloadURL();
+      } catch (e) {
+        debugPrint('Error subiendo imagen (bytes): $e');
+      }
+    }
+
+    final reporteConImagen = reporte.copyWith(imagenUrl: imagenUrl);
+    await _db.collection('reportes_dev').add(reporteConImagen.toFirestore());
+  }
+
   /// Stream de todos los reportes, ordenados por fecha descendente.
   Stream<List<ReporteDev>> streamTodos() {
     return _db
@@ -41,8 +65,7 @@ class ReporteDevService {
             snapshot.docs.map((doc) => ReporteDev.fromFirestore(doc)).toList());
   }
 
-  /// ✅ NUEVO: Stream de los reportes de un usuario concreto,
-  /// ordenados por fecha descendente.
+  /// Stream de los reportes de un usuario concreto, ordenados por fecha descendente.
   Stream<List<ReporteDev>> streamMisReportes(String usuarioId) {
     return _db
         .collection('reportes_dev')
