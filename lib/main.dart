@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 // --- IMPORTS PARA IDIOMAS Y COLORES ---
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -50,14 +51,26 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // --- INICIALIZAR NOTIFICACIONES ---
-  final notificacionService = NotificacionService();
-  await notificacionService.inicializar();
-  notificacionService.escucharNotificaciones();
+  // --- INICIALIZAR NOTIFICACIONES (solo móvil, en web no está configurado el service worker) ---
+  if (!kIsWeb) {
+    try {
+      final notificacionService = NotificacionService();
+      await notificacionService.inicializar();
+      notificacionService.escucharNotificaciones();
+    } catch (e) {
+      debugPrint('Error inicializando notificaciones: $e');
+    }
+  }
   // ----------------------------------
 
-  // --- INICIALIZAR SONIDOS ---
-  await SonidoService().inicializar();
+  // --- INICIALIZAR SONIDOS (en web puede fallar por políticas de autoplay) ---
+  if (!kIsWeb) {
+    try {
+      await SonidoService().inicializar();
+    } catch (e) {
+      debugPrint('Error inicializando sonidos: $e');
+    }
+  }
   // ----------------------------------
 
   runApp(const MiAplicacion());
@@ -106,29 +119,46 @@ class MiAplicacion extends StatelessWidget {
               ),
 
               // --- NAVEGACIÓN ---
-              home: StreamBuilder<User?>(
-                // ✅ ANTES: authStateChanges()
-                // ✅ AHORA: userChanges() — más reactivo, arregla el bug
-                //    del login tras logout (issue #18796 de flutterfire)
-                stream: FirebaseAuth.instance.userChanges(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Scaffold(
-                      body: Center(
-                        child: CircularProgressIndicator(),
-                      ),
-                    );
-                  }
+              home: LayoutBuilder(
+                builder: (context, constraints) {
+                  // En móvil (<600 px) no se aplica ningún cambio.
+                  // En tablet/escritorio (>=600 px) se centra con ancho máximo 480.
+                  final esPantallaGrande = constraints.maxWidth >= 600;
 
-                  if (snapshot.hasData) {
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      SonidoService().reproducir(SonidoApp.entrada);
-                    });
+                  final contenido = StreamBuilder<User?>(
+                    stream: FirebaseAuth.instance.userChanges(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState ==
+                          ConnectionState.waiting) {
+                        return const Scaffold(
+                          body: Center(
+                            child: CircularProgressIndicator(),
+                          ),
+                        );
+                      }
 
-                    return _VerificarActivo(user: snapshot.data!);
-                  }
+                      if (snapshot.hasData) {
+                        if (!kIsWeb) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            SonidoService().reproducir(SonidoApp.entrada);
+                          });
+                        }
 
-                  return const PantallaBienvenida();
+                        return _VerificarActivo(user: snapshot.data!);
+                      }
+
+                      return const PantallaBienvenida();
+                    },
+                  );
+
+                  if (!esPantallaGrande) return contenido;
+
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: contenido,
+                    ),
+                  );
                 },
               ),
             );
