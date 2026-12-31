@@ -51,7 +51,7 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // --- INICIALIZAR NOTIFICACIONES (solo móvil, en web no está configurado el service worker) ---
+  // --- INICIALIZAR NOTIFICACIONES (solo móvil) ---
   if (!kIsWeb) {
     try {
       final notificacionService = NotificacionService();
@@ -63,7 +63,7 @@ void main() async {
   }
   // ----------------------------------
 
-  // --- INICIALIZAR SONIDOS (en web puede fallar por políticas de autoplay) ---
+  // --- INICIALIZAR SONIDOS (solo móvil) ---
   if (!kIsWeb) {
     try {
       await SonidoService().inicializar();
@@ -118,47 +118,42 @@ class MiAplicacion extends StatelessWidget {
                 brightness: Brightness.dark,
               ),
 
+              // ✅ Constraint GLOBAL: todas las pantallas/rutas/diálogos centrados en web.
+              // En móvil (no web) devuelve el child tal cual, sin cambios.
+              builder: (context, child) {
+                if (!kIsWeb) return child!;
+
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: child,
+                  ),
+                );
+              },
+
               // --- NAVEGACIÓN ---
-              home: LayoutBuilder(
-                builder: (context, constraints) {
-                  // En móvil (<600 px) no se aplica ningún cambio.
-                  // En tablet/escritorio (>=600 px) se centra con ancho máximo 480.
-                  final esPantallaGrande = constraints.maxWidth >= 600;
+              home: StreamBuilder<User?>(
+                stream: FirebaseAuth.instance.userChanges(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Scaffold(
+                      body: Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                    );
+                  }
 
-                  final contenido = StreamBuilder<User?>(
-                    stream: FirebaseAuth.instance.userChanges(),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState ==
-                          ConnectionState.waiting) {
-                        return const Scaffold(
-                          body: Center(
-                            child: CircularProgressIndicator(),
-                          ),
-                        );
-                      }
+                  if (snapshot.hasData) {
+                    if (!kIsWeb) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        SonidoService().reproducir(SonidoApp.entrada);
+                      });
+                    }
 
-                      if (snapshot.hasData) {
-                        if (!kIsWeb) {
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            SonidoService().reproducir(SonidoApp.entrada);
-                          });
-                        }
+                    return _VerificarActivo(user: snapshot.data!);
+                  }
 
-                        return _VerificarActivo(user: snapshot.data!);
-                      }
-
-                      return const PantallaBienvenida();
-                    },
-                  );
-
-                  if (!esPantallaGrande) return contenido;
-
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: contenido,
-                    ),
-                  );
+                  return const PantallaBienvenida();
                 },
               ),
             );
