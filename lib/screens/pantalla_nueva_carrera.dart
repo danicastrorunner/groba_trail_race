@@ -1,11 +1,12 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';                 // ✅ NUEVO: kIsWeb
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
+import 'package:cached_network_image_ce/cached_network_image.dart';
 
 import '../config/colores.dart';
 import '../utils/extensions.dart';
@@ -297,7 +298,9 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
   final StorageService _storageService = StorageService();
   final ImagePicker _picker = ImagePicker();
 
+  // ✅ En móvil usamos File; en web usamos Uint8List
   File? _imagenSeleccionada;
+  Uint8List? _imagenBytes;
   String? _bannerUrlActual;
   bool _isLoading = false;
 
@@ -393,22 +396,28 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
     }
   }
 
+  // ✅ MODIFICADO: lee los bytes siempre (web y móvil) y File solo en móvil
   Future<void> _seleccionarImagen() async {
     final XFile? image = await _picker.pickImage(
       source: ImageSource.gallery,
       imageQuality: 80,
     );
-    if (image != null) {
-      setState(() {
+    if (image == null) return;
+
+    final bytes = await image.readAsBytes();
+
+    if (!mounted) return;
+    setState(() {
+      _imagenBytes = bytes;
+      if (!kIsWeb) {
         _imagenSeleccionada = File(image.path);
-      });
-    }
+      }
+    });
   }
 
-  Future<File> _comprimirImagen(File imagenOriginal) async {
-    final bytes = await imagenOriginal.readAsBytes();
-    final image = img.decodeImage(bytes);
-
+  // ✅ NUEVO: comprime a partir de bytes (sirve en web y móvil)
+  Uint8List _comprimirImagenBytes(Uint8List original) {
+    final image = img.decodeImage(original);
     if (image == null) {
       throw Exception(context.l10n.formatoImagenNoValido);
     }
@@ -419,6 +428,13 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
     }
 
     final compressedBytes = img.encodeJpg(imagenRedimensionada, quality: 80);
+    return Uint8List.fromList(compressedBytes);
+  }
+
+  // ✅ Se mantiene para móvil (por si se usa en algún sitio)
+  Future<File> _comprimirImagen(File imagenOriginal) async {
+    final bytes = await imagenOriginal.readAsBytes();
+    final compressedBytes = _comprimirImagenBytes(bytes);
 
     final tempDir = await getTemporaryDirectory();
     final tempFile = File('${tempDir.path}/banner_comprimido.jpg');
@@ -462,8 +478,18 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
     });
   }
 
+  // ✅ MODIFICADO: preview compatible con web (memory) y móvil (file)
   Widget _construirPreviewBanner(Color colorTexto) {
-    if (_imagenSeleccionada != null) {
+    if (kIsWeb && _imagenBytes != null) {
+      return Padding(
+        padding: const EdgeInsets.all(6),
+        child: Image.memory(
+          _imagenBytes!,
+          fit: BoxFit.contain,
+        ),
+      );
+    }
+    if (!kIsWeb && _imagenSeleccionada != null) {
       return Padding(
         padding: const EdgeInsets.all(6),
         child: Image.file(
@@ -806,7 +832,38 @@ class _PantallaNuevaCarreraState extends State<PantallaNuevaCarrera> {
                                     }
 
                                     String? bannerUrl = _bannerUrlActual;
-                                    if (_imagenSeleccionada != null) {
+
+                                    // ✅ Subida compatible con web (bytes) y móvil (file)
+                                    if (kIsWeb && _imagenBytes != null) {
+                                      try {
+                                        final comprimidos =
+                                            _comprimirImagenBytes(
+                                                _imagenBytes!);
+                                        final urlSubida = await _storageService
+                                            .subirBannerCarreraBytes(
+                                                idCarrera, comprimidos);
+
+                                        if (urlSubida != null) {
+                                          bannerUrl = urlSubida;
+                                        } else {
+                                          throw Exception(
+                                              "No se pudo obtener la URL de Cloudinary");
+                                        }
+                                      } catch (e) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                                content: Text(
+                                                    "${context.l10n.errorSubirImagen} $e"),
+                                                backgroundColor: Colors.red),
+                                          );
+                                          setState(() => _isLoading = false);
+                                        }
+                                        return;
+                                      }
+                                    } else if (!kIsWeb &&
+                                        _imagenSeleccionada != null) {
                                       try {
                                         final imagenComprimida =
                                             await _comprimirImagen(
