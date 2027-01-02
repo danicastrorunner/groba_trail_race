@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../config/colores.dart';
 import '../services/deportista_service.dart';
 import '../utils/extensions.dart';
+import 'pantalla_login.dart';   // ✅ NUEVO
 
 class PantallaRegistro extends StatefulWidget {
   const PantallaRegistro({super.key});
@@ -134,7 +135,30 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
       await credencial.user?.reload();
 
       if (!mounted) return;
-      Navigator.pop(context);
+
+      // 3. Aviso de registro correcto
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.l10n.crearCuenta),
+          content: Text(context.l10n.usuarioRegistradoCorrectamente),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(context.l10n.aceptar),
+            ),
+          ],
+        ),
+      );
+
+      if (!mounted) return;
+
+      // 4. Redirigir al login (reemplazando el registro en el historial)
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const PantallaInicioSesion()),
+      );
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 

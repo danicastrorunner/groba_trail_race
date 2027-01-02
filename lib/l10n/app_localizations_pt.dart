@@ -127,6 +127,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'O nome só pode conter letras, espaços, apóstrofes e hífens.';
 
   @override
+  String get usuarioRegistradoCorrectamente =>
+      'Utilizador registado corretamente. Já podes iniciar sessão.';
+
+  @override
   String get apellidosCaracteresInvalidos =>
       'Os apelidos só podem conter letras, espaços, apóstrofes e hífens.';
 

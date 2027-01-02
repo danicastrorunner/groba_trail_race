@@ -127,6 +127,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The name can only contain letters, spaces, apostrophes and hyphens.';
 
   @override
+  String get usuarioRegistradoCorrectamente =>
+      'User registered successfully. You can now log in.';
+
+  @override
   String get apellidosCaracteresInvalidos =>
       'The surname can only contain letters, spaces, apostrophes and hyphens.';
 

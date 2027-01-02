@@ -127,6 +127,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El nombre solo puede contener letras, espacios, apóstrofes y guiones.';
 
   @override
+  String get usuarioRegistradoCorrectamente =>
+      'Usuario registrado correctamente. Ya puedes iniciar sesión.';
+
+  @override
   String get apellidosCaracteresInvalidos =>
       'Los apellidos solo pueden contener letras, espacios, apóstrofes y guiones.';
 

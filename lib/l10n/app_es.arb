@@ -43,6 +43,7 @@
   "noHayCarreras": "No hay carreras en el calendario.",
   "sinInteresados": "No hay interesados, ¡sé el primero!",
   "nombreCaracteresInvalidos": "El nombre solo puede contener letras, espacios, apóstrofes y guiones.",
+  "usuarioRegistradoCorrectamente": "Usuario registrado correctamente. Ya puedes iniciar sesión.",
   "apellidosCaracteresInvalidos": "Los apellidos solo pueden contener letras, espacios, apóstrofes y guiones.",
   "inscritosLabel": "inscritos",
   "interesadosLabel": "interesados",

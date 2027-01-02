@@ -330,6 +330,12 @@ abstract class AppLocalizations {
   /// **'El nombre solo puede contener letras, espacios, apóstrofes y guiones.'**
   String get nombreCaracteresInvalidos;
 
+  /// No description provided for @usuarioRegistradoCorrectamente.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario registrado correctamente. Ya puedes iniciar sesión.'**
+  String get usuarioRegistradoCorrectamente;
+
   /// No description provided for @apellidosCaracteresInvalidos.
   ///
   /// In es, this message translates to:
