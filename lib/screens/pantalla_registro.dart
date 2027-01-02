@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../config/colores.dart';
+import '../services/deportista_service.dart';
 import '../utils/extensions.dart';
 
 class PantallaRegistro extends StatefulWidget {
@@ -19,6 +20,8 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmarPasswordController =
       TextEditingController();
+
+  final DeportistaService _deportistaService = DeportistaService();
 
   bool _cargando = false;
   bool _mostrarPassword = false;
@@ -101,16 +104,32 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
 
     setState(() => _cargando = true);
 
+    UserCredential? credencial;
+
     try {
-      final credencial =
+      final email = emailController.text.trim();
+      final nombre = nombreController.text.trim();
+      final apellidos = apellidosController.text.trim();
+
+      // 1. Crear usuario en Firebase Auth
+      credencial =
           await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: emailController.text.trim(),
+        email: email,
         password: passwordController.text,
       );
 
-      await credencial.user?.updateDisplayName(
-        '${nombreController.text.trim()} ${apellidosController.text.trim()}',
-      );
+      await credencial.user?.updateDisplayName('$nombre $apellidos');
+
+      // 2. Crear su documento en Firestore `usuarios/{uid}`
+      final uid = credencial.user?.uid;
+      if (uid != null) {
+        await _deportistaService.crearDeportista(
+          uid: uid,
+          nombre: nombre,
+          apellidos: apellidos,
+          email: email,
+        );
+      }
 
       await credencial.user?.reload();
 
@@ -146,11 +165,22 @@ class _PantallaRegistroState extends State<PantallaRegistro> {
           backgroundColor: Colors.red.shade700,
         ),
       );
-    } catch (_) {
+    } catch (e) {
+      // Si algo falla DESPUÉS de crear el usuario en Auth (por ejemplo,
+      // al crear su documento en Firestore), borramos el usuario de Auth
+      // para que no quede una cuenta a medias y el usuario pueda reintentar.
+      try {
+        await credencial?.user?.delete();
+      } catch (_) {
+        // Si el delete falla (por ejemplo, porque ya se cerró sesión),
+        // no hacemos nada; el usuario quedará a medias y habrá que
+        // completarlo a mano en Firestore.
+      }
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(context.l10n.errorInesperadoRegistrarUsuario),
+          content: Text('${context.l10n.errorInesperadoRegistrarUsuario} $e'),
           backgroundColor: Colors.red,
         ),
       );

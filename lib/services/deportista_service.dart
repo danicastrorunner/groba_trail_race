@@ -27,6 +27,42 @@ class DeportistaService {
     return obtenerPorId(uid);
   }
 
+  /// ✅ NUEVO: Crea el documento en Firestore `usuarios/{uid}`
+  /// tras el registro en Firebase Auth. Si ya existe, no lo pisa.
+  Future<void> crearDeportista({
+    required String uid,
+    required String nombre,
+    required String apellidos,
+    required String email,
+    RolUsuario rol = RolUsuario.usuario,
+  }) async {
+    final ref = _firestore.collection('usuarios').doc(uid);
+    final doc = await ref.get();
+
+    if (doc.exists) return;
+
+    await ref.set({
+      'nombre': nombre.trim(),
+      'apellidos': apellidos.trim(),
+      'email': email.trim(),
+      'localidad': '',
+      'foto': '',
+      'rol': rol.name,
+      'activo': true,
+      'totalParticipaciones': 0,
+      'fechaNacimiento': null,
+      'deportes': <String>[],
+      'categoriaFavorita': null,
+      'comparteCoche': false,
+      'comparteAlojamiento': false,
+      'stravaUrl': null,
+      'instagramUrl': null,
+      'utmbUrl': null,
+      'fechaRegistro': FieldValue.serverTimestamp(),
+      'ultimaSesion': FieldValue.serverTimestamp(),
+    });
+  }
+
   Future<bool> esSuperAdminActual() async {
     final uid = _auth.currentUser?.uid;
     if (uid == null || uid.isEmpty) return false;
