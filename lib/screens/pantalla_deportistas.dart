@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
+import 'package:flutter/foundation.dart';                         // ✅ NUEVO: kIsWeb
+import 'package:cached_network_image_ce/cached_network_image.dart';
 
 import '../models/deportista.dart';
 import '../services/deportista_service.dart';
@@ -81,8 +82,6 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
     'Atletismo',
   ];
 
-  // Traduce únicamente el texto que se muestra.
-  // Los valores originales se mantienen para los filtros y Firebase.
   String _traducirDeporte(String deporte) {
     switch (deporte) {
       case 'Trail Running':
@@ -357,7 +356,6 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
 
                     var listaDeportistas = List<Deportista>.from(listaBase);
 
-                    // 1. Filtro por texto
                     if (_filtroBusqueda.isNotEmpty) {
                       listaDeportistas = listaDeportistas.where((d) {
                         return d.nombreCompleto
@@ -366,7 +364,6 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                       }).toList();
                     }
 
-                    // 2. Filtro por deporte
                     if (_deportesSeleccionados.isNotEmpty) {
                       listaDeportistas = listaDeportistas.where((d) {
                         return d.deportes.any((deporte) =>
@@ -374,7 +371,6 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                       }).toList();
                     }
 
-                    // 3. Filtro por categoría favorita
                     if (_categoriaFavoritaSeleccionada != null) {
                       listaDeportistas = listaDeportistas.where((d) {
                         return _normalizarClaveCategoria(
@@ -383,7 +379,6 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                       }).toList();
                     }
 
-                    // 4. Filtro por logística
                     if (_soloComparteCoche) {
                       listaDeportistas = listaDeportistas
                           .where((d) => d.comparteCoche)
@@ -395,7 +390,6 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                           .toList();
                     }
 
-                    // 5. Ordenación
                     switch (_ordenacion) {
                       case "participaciones_desc":
                         listaDeportistas.sort((a, b) => b.totalParticipaciones
@@ -449,7 +443,8 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
 
                     return LayoutBuilder(
                       builder: (context, constraints) {
-                        final columnas = Responsive.columnas(context);
+                        // ✅ En web forzamos 1 columna para que se vea como el APK
+                        final columnas = kIsWeb ? 1 : Responsive.columnas(context);
                         const spacing = 10.0;
                         final ancho = (constraints.maxWidth -
                                 spacing * (columnas - 1)) /
@@ -490,14 +485,20 @@ class _PantallaDeportistasState extends State<PantallaDeportistas> {
                                               color: Colors.white)
                                           : null,
                                     ),
-                                    title: Text(deportista.nombreCompleto,
-                                        style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface)),
+                                    title: Text(
+                                      deportista.nombreCompleto,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface),
+                                    ),
                                     subtitle: Text(
                                       textoCategoria,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                           color: Colores.principal,
                                           fontSize: 12),

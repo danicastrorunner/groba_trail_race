@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';                         // ✅ NUEVO: kIsWeb
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
+import 'package:cached_network_image_ce/cached_network_image.dart';
 
 import '../models/carrera.dart';
 import '../enums/estado_inscripcion.dart';
@@ -573,7 +574,8 @@ class _PantallaInscritosState extends State<PantallaInscritos> {
     // Responsive: LayoutBuilder + Wrap
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columnas = Responsive.columnas(context);
+        // ✅ En web forzamos 1 columna para que se vea como el APK
+        final columnas = kIsWeb ? 1 : Responsive.columnas(context);
         const spacing = 15.0;
         final ancho =
             (constraints.maxWidth - spacing * (columnas - 1)) / columnas;

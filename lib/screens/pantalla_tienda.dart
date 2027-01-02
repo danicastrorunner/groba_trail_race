@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';                         // ✅ NUEVO: kIsWeb
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cached_network_image_ce/cached_network_image.dart';   // ✅ NUEVO
+import 'package:cached_network_image_ce/cached_network_image.dart';
 
 import '../config/colores.dart';
 import '../models/producto.dart';
@@ -150,10 +151,10 @@ class _PantallaTiendaState extends State<PantallaTienda> {
 
                     final productos = snapshot.data!;
 
-                    // ✅ Responsive: columnas dinámicas según ancho
                     return LayoutBuilder(
                       builder: (context, constraints) {
-                        final columnas = Responsive.columnas(context);
+                        // ✅ En web forzamos 1 columna (se ve como en móvil con 2 productos)
+                        final columnas = kIsWeb ? 1 : Responsive.columnas(context);
                         // Móvil: 2 | Tablet: 3 | Escritorio: 4
                         final crossAxisCount =
                             columnas == 1 ? 2 : columnas + 1;

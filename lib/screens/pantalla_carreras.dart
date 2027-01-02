@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';                         // ✅ NUEVO: kIsWeb
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -63,7 +64,6 @@ class _PantallaCarrerasState extends State<PantallaCarreras> {
     _cargarFavoritos();
   }
 
-  /// Suscribirse al stream de favoritos.
   void _cargarFavoritos() {
     FavoritoService().streamFavoritos().listen((favs) {
       if (mounted) setState(() => _favoritos = favs);
@@ -679,8 +679,10 @@ class _PantallaCarrerasState extends State<PantallaCarreras> {
                               else
                                 LayoutBuilder(
                                   builder: (context, constraints) {
-                                    final columnas =
-                                        Responsive.columnas(context);
+                                    // ✅ En web forzamos 1 columna para que se vea como el APK
+                                    final columnas = kIsWeb
+                                        ? 1
+                                        : Responsive.columnas(context);
                                     const spacing = 15.0;
                                     final ancho = (constraints.maxWidth -
                                             spacing * (columnas - 1)) /
